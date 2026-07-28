@@ -26,6 +26,12 @@ Key generated files:
 - `outputs/figures/01_mean_tokens_by_protocol.png` through `outputs/figures/06_ambiguity_by_protocol.png`
 - `outputs/tables/01_main_results_table.png`
 - `outputs/tables/02_category_results_table.png`
+- `outputs/live_model_responses_all.csv`
+- `outputs/live_model_style_summary.csv`
+- `outputs/tables/03_live_model_results_table.png`
+- `outputs/figures/07_live_mean_tokens_by_protocol.png`
+- `outputs/figures/08_live_token_reduction_by_protocol.png`
+- `outputs/figures/10_live_model_protocol_heatmap.png`
 
 ## Optional Live Model Run
 

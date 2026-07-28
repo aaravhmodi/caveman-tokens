@@ -9,6 +9,8 @@ Coding agents often spend output tokens on conversational scaffolding rather tha
 
 In the manual benchmark, **Super Caveman** averages **7.0 output tokens** versus **16.7** for verbose regular output, a **57.2% reduction**, but it has a **100% estimated follow-up rate** because the replies are too ambiguous. **Pure Caveman** averages **8.1 tokens**, saves **51.7%**, and lowers estimated follow-up risk to **11.1%**. The serious conclusion is not "agents should talk like cavemen"; it is that coding agents may benefit from a minimum viable status protocol that preserves action, blocker, evidence, and risk without conversational filler.
 
+I also ran the live-model version on three OpenAI models: **gpt-4.1-nano**, **gpt-4.1-mini**, and **gpt-4o-mini**. Across **2,025 total model responses**, Super Caveman and Pure Caveman reduced output tokens substantially on every model.
+
 ## 1. The Problem: AI Talks Too Much
 
 Many coding-agent messages are not explanations. They are status packets:
@@ -166,7 +168,7 @@ The current benchmark is exploratory. The serious article should say that plainl
 
 ## 9. The Live-Model Experiment
 
-The repo includes `analysis/run_live_model_experiment.py`, which runs the same scenario bank through a real model under matched instructions:
+The repo includes `analysis/run_live_model_experiment.py`, which runs the same scenario bank through real models under matched instructions:
 
 - Super Caveman
 - Pure Caveman
@@ -174,24 +176,64 @@ The repo includes `analysis/run_live_model_experiment.py`, which runs the same s
 - Concise English
 - Verbose regular
 
-The script writes `outputs/live_model_responses.csv`. It was not run here because `OPENAI_API_KEY` is not set in the environment.
+This experiment was run on three OpenAI models:
 
-The stronger article should run:
+- `gpt-4.1-nano`
+- `gpt-4.1-mini`
+- `gpt-4o-mini`
+
+Each model used:
 
 ```text
-45 scenarios x 5 protocols x 3 runs = 675 model responses
+45 scenarios x 5 protocols x 3 runs = 675 responses
 ```
 
-Then score:
+Across all three models:
 
-- output tokens
+```text
+3 models x 675 responses = 2,025 responses
+```
+
+### Live Model Results
+
+![Live model output tokens by protocol](../outputs/figures/07_live_mean_tokens_by_protocol.png)
+
+![Live model token reduction by protocol](../outputs/figures/08_live_token_reduction_by_protocol.png)
+
+![Live model protocol heatmap](../outputs/figures/10_live_model_protocol_heatmap.png)
+
+![Live model results table](../outputs/tables/03_live_model_results_table.png)
+
+| Model | Protocol | Mean tokens | Reduction vs verbose |
+| --- | --- | ---: | ---: |
+| gpt-4.1-nano | Super Caveman | 6.3 | 81.9% |
+| gpt-4.1-nano | Pure Caveman | 11.5 | 68.5% |
+| gpt-4.1-nano | Somewhat Caveman | 27.0 | 21.5% |
+| gpt-4.1-nano | Concise English | 27.8 | 27.2% |
+| gpt-4.1-nano | Verbose regular | 46.1 | 0.0% |
+| gpt-4.1-mini | Super Caveman | 10.8 | 72.9% |
+| gpt-4.1-mini | Pure Caveman | 19.4 | 47.5% |
+| gpt-4.1-mini | Somewhat Caveman | 26.3 | 26.5% |
+| gpt-4.1-mini | Concise English | 52.8 | -36.8% |
+| gpt-4.1-mini | Verbose regular | 52.9 | 0.0% |
+| gpt-4o-mini | Super Caveman | 10.2 | 83.9% |
+| gpt-4o-mini | Pure Caveman | 23.6 | 62.6% |
+| gpt-4o-mini | Somewhat Caveman | 27.8 | 55.6% |
+| gpt-4o-mini | Concise English | 52.7 | 19.2% |
+| gpt-4o-mini | Verbose regular | 78.5 | 0.0% |
+
+The cross-model trend is clear: Super Caveman and Pure Caveman reduce tokens on all three models. Somewhat Caveman is more model-sensitive. It gives a large reduction on `gpt-4o-mini`, but only modest reductions on `gpt-4.1-nano` and `gpt-4.1-mini`.
+
+The surprising result is `gpt-4.1-mini` under Concise English: it produced slightly more tokens than verbose regular on average. That is a useful reminder that instruction labels do not guarantee shorter generations; model compliance and interpretation matter.
+
+The next step is to score these live outputs for:
+
 - task-state retention
 - ambiguity
 - follow-up likelihood
 - factual or risk information dropped
-- actual completion latency
 
-That would turn the article from "promising constructed benchmark" into a much stronger model-behavior experiment.
+That would turn the live benchmark from a strong token-reduction result into a stronger quality-preservation result.
 
 ## 10. What To Cut From The Main Article
 
