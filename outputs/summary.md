@@ -77,7 +77,3 @@
 - `15_token_histogram.png`
 - `16_response_prompt_ratio.png`
 - `17_compression_ratio.png`
-- `mean_tokens_by_style.png`
-- `savings_by_style.png`
-- `tokens_by_scenario.png`
-- `tokens_vs_coverage.png`
