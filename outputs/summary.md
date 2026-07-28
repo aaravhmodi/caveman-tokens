@@ -58,6 +58,15 @@
 | summary           | soft_caveman    | Somewhat caveman | 12.0        | 12           | 52.0               | 1.0                   |
 | summary           | regular_output  | Regular output   | 25.0        | 25           | 0.0                | 1.0                   |
 
+## Tokenizer performance summary
+
+| style           | style_label      | mb_per_s | tokens_per_s | docs_per_s | peak_memory_bytes |
+| --------------- | ---------------- | -------- | ------------ | ---------- | ----------------- |
+| concise_english | Concise English  | 2.072    | 474279.875   | 45530.868  | 1098008.0         |
+| pure_caveman    | Pure caveman     | 1.509    | 441188.28    | 55729.046  | 800008.0          |
+| regular_output  | Regular output   | 2.677    | 555249.168   | 24229.055  | 2329014.857       |
+| soft_caveman    | Somewhat caveman | 1.676    | 420849.308   | 46332.034  | 947008.0          |
+
 ## Figures
 
 - `01_mean_tokens_by_style.png`
@@ -77,3 +86,12 @@
 - `15_token_histogram.png`
 - `16_response_prompt_ratio.png`
 - `17_compression_ratio.png`
+- `18_latency_mean_by_style.png`
+- `19_latency_percentiles_by_style.png`
+- `20_throughput_mbs_by_style.png`
+- `21_throughput_tokens_by_style.png`
+- `22_peak_memory_by_style.png`
+- `23_throughput_mbs_by_category.png`
+- `24_category_token_heatmap.png`
+- `25_length_vs_latency.png`
+- `26_throughput_memory_tradeoff.png`

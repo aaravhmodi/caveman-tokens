@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import math
+import statistics
+import time
+import tracemalloc
 from pathlib import Path
 
 import matplotlib
@@ -181,6 +184,10 @@ COLORS = {
     "regular_output": "#555555",
 }
 
+LATENCY_REPEATS = 200
+THROUGHPUT_TRIALS = 7
+THROUGHPUT_REPEAT_FACTOR = 250
+
 
 def markdown_table(frame: pd.DataFrame) -> str:
     columns = list(frame.columns)
@@ -245,7 +252,94 @@ def build_measurements(encoding) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def make_plots(joined: pd.DataFrame, summary: pd.DataFrame) -> None:
+def percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = (len(ordered) - 1) * pct
+    lower = math.floor(idx)
+    upper = math.ceil(idx)
+    if lower == upper:
+        return ordered[int(idx)]
+    weight = idx - lower
+    return ordered[lower] * (1 - weight) + ordered[upper] * weight
+
+
+def benchmark_tokenizer(encoding, raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    latency_rows = []
+    for row in raw.itertuples(index=False):
+        times_ms = []
+        token_ids = None
+        for _ in range(LATENCY_REPEATS):
+            start = time.perf_counter_ns()
+            token_ids = encoding.encode(row.response)
+            end = time.perf_counter_ns()
+            times_ms.append((end - start) / 1_000_000)
+        latency_rows.append(
+            {
+                "scenario_id": row.scenario_id,
+                "category": row.category,
+                "style": row.style,
+                "style_label": row.style_label,
+                "bytes": len(row.response.encode("utf-8")),
+                "chars": row.chars,
+                "tokens": len(token_ids or []),
+                "latency_mean_ms": statistics.mean(times_ms),
+                "latency_p50_ms": percentile(times_ms, 0.50),
+                "latency_p95_ms": percentile(times_ms, 0.95),
+                "latency_p99_ms": percentile(times_ms, 0.99),
+            }
+        )
+
+    latency = pd.DataFrame(latency_rows)
+
+    throughput_rows = []
+    groups = [("all", "all", raw)]
+    groups.extend((category, "category", frame) for category, frame in raw.groupby("category"))
+    groups.extend((style, "style", frame) for style, frame in raw.groupby("style"))
+
+    for group_name, group_type, frame in groups:
+        docs = frame["response"].tolist() * THROUGHPUT_REPEAT_FACTOR
+        total_bytes = sum(len(text.encode("utf-8")) for text in docs)
+        total_chars = sum(len(text) for text in docs)
+
+        for trial in range(THROUGHPUT_TRIALS):
+            tracemalloc.start()
+            start = time.perf_counter_ns()
+            encoded = [encoding.encode(text) for text in docs]
+            elapsed_s = (time.perf_counter_ns() - start) / 1_000_000_000
+            _, peak_bytes = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+
+            total_tokens = sum(len(ids) for ids in encoded)
+            throughput_rows.append(
+                {
+                    "group_type": group_type,
+                    "group": group_name,
+                    "trial": trial,
+                    "documents": len(docs),
+                    "bytes": total_bytes,
+                    "chars": total_chars,
+                    "tokens": total_tokens,
+                    "runtime_s": elapsed_s,
+                    "mb_per_s": (total_bytes / 1_000_000) / elapsed_s if elapsed_s else 0,
+                    "tokens_per_s": total_tokens / elapsed_s if elapsed_s else 0,
+                    "docs_per_s": len(docs) / elapsed_s if elapsed_s else 0,
+                    "peak_memory_bytes": peak_bytes,
+                    "tokens_per_byte": total_tokens / total_bytes if total_bytes else 0,
+                }
+            )
+
+    throughput = pd.DataFrame(throughput_rows)
+    return latency, throughput
+
+
+def make_plots(
+    joined: pd.DataFrame,
+    summary: pd.DataFrame,
+    latency: pd.DataFrame,
+    throughput: pd.DataFrame,
+) -> None:
     plot_summary = summary.set_index("style").loc[STYLE_ORDER].reset_index()
     labels = plot_summary["style_label"]
     colors = [COLORS[s] for s in plot_summary["style"]]
@@ -434,14 +528,142 @@ def make_plots(joined: pd.DataFrame, summary: pd.DataFrame) -> None:
     bar_labels(ax, compression["compression_ratio_vs_regular"], "{:.2f}x", 0.015)
     savefig("17_compression_ratio.png")
 
+    latency_style = (
+        latency.groupby(["style", "style_label"], as_index=False)
+        .agg(
+            latency_mean_ms=("latency_mean_ms", "mean"),
+            latency_p50_ms=("latency_p50_ms", "mean"),
+            latency_p95_ms=("latency_p95_ms", "mean"),
+            latency_p99_ms=("latency_p99_ms", "mean"),
+        )
+        .set_index("style")
+        .loc[STYLE_ORDER]
+        .reset_index()
+    )
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.bar(latency_style["style_label"], latency_style["latency_mean_ms"], color=colors)
+    ax.set_ylabel("Mean encode latency per response (ms)")
+    ax.set_title("Tokenizer latency by response style")
+    ax.tick_params(axis="x", rotation=15)
+    bar_labels(ax, latency_style["latency_mean_ms"], "{:.4f}", 0.0005)
+    savefig("18_latency_mean_by_style.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    x = range(len(STYLE_ORDER))
+    width = 0.24
+    for idx, metric in enumerate(["latency_p50_ms", "latency_p95_ms", "latency_p99_ms"]):
+        ax.bar(
+            [n + (idx - 1) * width for n in x],
+            latency_style[metric],
+            width=width,
+            label=metric.replace("latency_", "").replace("_ms", "").upper(),
+        )
+    ax.set_xticks(list(x))
+    ax.set_xticklabels(latency_style["style_label"], rotation=15)
+    ax.set_ylabel("Latency per response (ms)")
+    ax.set_title("Latency percentiles by style")
+    ax.legend(frameon=False)
+    savefig("19_latency_percentiles_by_style.png")
+
+    style_throughput = (
+        throughput[throughput["group_type"] == "style"]
+        .groupby("group", as_index=False)
+        .agg(
+            mb_per_s=("mb_per_s", "mean"),
+            tokens_per_s=("tokens_per_s", "mean"),
+            docs_per_s=("docs_per_s", "mean"),
+            peak_memory_bytes=("peak_memory_bytes", "mean"),
+        )
+        .rename(columns={"group": "style"})
+        .set_index("style")
+        .loc[STYLE_ORDER]
+        .reset_index()
+    )
+    style_throughput["style_label"] = style_throughput["style"].map(STYLE_LABELS)
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.bar(style_throughput["style_label"], style_throughput["mb_per_s"], color=colors)
+    ax.set_ylabel("MB/s")
+    ax.set_title("Tokenization throughput by style")
+    ax.tick_params(axis="x", rotation=15)
+    bar_labels(ax, style_throughput["mb_per_s"], "{:.2f}", 0.02)
+    savefig("20_throughput_mbs_by_style.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.bar(style_throughput["style_label"], style_throughput["tokens_per_s"], color=colors)
+    ax.set_ylabel("Tokens/s")
+    ax.set_title("Token throughput by style")
+    ax.tick_params(axis="x", rotation=15)
+    bar_labels(ax, style_throughput["tokens_per_s"], "{:.0f}", 300)
+    savefig("21_throughput_tokens_by_style.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.bar(style_throughput["style_label"], style_throughput["peak_memory_bytes"] / 1024, color=colors)
+    ax.set_ylabel("Peak traced memory (KiB)")
+    ax.set_title("Peak tokenizer memory by style")
+    ax.tick_params(axis="x", rotation=15)
+    bar_labels(ax, style_throughput["peak_memory_bytes"] / 1024, "{:.1f}", 1)
+    savefig("22_peak_memory_by_style.png")
+
+    category_perf = (
+        throughput[throughput["group_type"] == "category"]
+        .groupby("group", as_index=False)
+        .agg(mb_per_s=("mb_per_s", "mean"), tokens_per_s=("tokens_per_s", "mean"))
+        .sort_values("mb_per_s")
+    )
+    fig, ax = plt.subplots(figsize=(9, 4.8))
+    ax.bar(category_perf["group"], category_perf["mb_per_s"], color="#6C8EBF")
+    ax.set_ylabel("MB/s")
+    ax.set_title("Domain sensitivity: throughput by category")
+    ax.tick_params(axis="x", rotation=30)
+    savefig("23_throughput_mbs_by_category.png")
+
+    category_token_pivot = joined.pivot_table(
+        index="category", columns="style_label", values="tokens", aggfunc="mean"
+    )[[STYLE_LABELS[s] for s in STYLE_ORDER]]
+    fig, ax = plt.subplots(figsize=(8.8, 5.6))
+    im = ax.imshow(category_token_pivot.values, aspect="auto", cmap="Blues")
+    ax.set_xticks(range(len(category_token_pivot.columns)))
+    ax.set_xticklabels(category_token_pivot.columns, rotation=25, ha="right")
+    ax.set_yticks(range(len(category_token_pivot.index)))
+    ax.set_yticklabels(category_token_pivot.index)
+    ax.set_title("Domain sensitivity: mean token counts")
+    for i in range(category_token_pivot.shape[0]):
+        for j in range(category_token_pivot.shape[1]):
+            ax.text(j, i, f"{category_token_pivot.iloc[i, j]:.1f}", ha="center", va="center", fontsize=8)
+    fig.colorbar(im, ax=ax, label="Mean tokens")
+    savefig("24_category_token_heatmap.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.scatter(latency["bytes"], latency["latency_mean_ms"], c=[COLORS[s] for s in latency["style"]], alpha=0.8, s=55)
+    ax.set_xlabel("Response bytes")
+    ax.set_ylabel("Mean encode latency (ms)")
+    ax.set_title("Input length versus tokenizer latency")
+    savefig("25_length_vs_latency.png")
+
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    ax.scatter(style_throughput["peak_memory_bytes"] / 1024, style_throughput["mb_per_s"], color=colors, s=140)
+    for _, row in style_throughput.iterrows():
+        ax.annotate(row["style_label"], (row["peak_memory_bytes"] / 1024, row["mb_per_s"]), xytext=(7, 3), textcoords="offset points")
+    ax.set_xlabel("Peak traced memory (KiB)")
+    ax.set_ylabel("MB/s")
+    ax.set_title("Throughput-memory tradeoff")
+    savefig("26_throughput_memory_tradeoff.png")
+
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     FIG.mkdir(parents=True, exist_ok=True)
+    for path in FIG.glob("*.png"):
+        path.unlink()
 
     encoding = tiktoken.get_encoding("o200k_base")
     raw = build_measurements(encoding)
     raw.to_csv(OUT / "token_measurements.csv", index=False)
+    latency, throughput = benchmark_tokenizer(encoding, raw)
+    latency.to_csv(OUT / "latency_measurements.csv", index=False)
+    throughput.to_csv(OUT / "throughput_measurements.csv", index=False)
 
     baseline = raw[raw["style"] == BASELINE_STYLE][["scenario_id", "tokens"]].rename(
         columns={"tokens": "regular_tokens"}
@@ -478,7 +700,22 @@ def main() -> None:
     )
     category_summary.to_csv(OUT / "category_summary.csv", index=False)
 
-    make_plots(joined, summary)
+    perf_summary = (
+        throughput[throughput["group_type"] == "style"]
+        .groupby("group", as_index=False)
+        .agg(
+            mb_per_s=("mb_per_s", "mean"),
+            tokens_per_s=("tokens_per_s", "mean"),
+            docs_per_s=("docs_per_s", "mean"),
+            peak_memory_bytes=("peak_memory_bytes", "mean"),
+        )
+        .rename(columns={"group": "style"})
+    )
+    perf_summary["style_label"] = perf_summary["style"].map(STYLE_LABELS)
+    perf_summary = perf_summary[["style", "style_label", "mb_per_s", "tokens_per_s", "docs_per_s", "peak_memory_bytes"]]
+    perf_summary.to_csv(OUT / "performance_summary.csv", index=False)
+
+    make_plots(joined, summary, latency, throughput)
 
     with (OUT / "summary.md").open("w", encoding="utf-8") as f:
         f.write("# Analysis Summary\n\n")
@@ -486,6 +723,8 @@ def main() -> None:
         f.write(markdown_table(summary.round(3)))
         f.write("\n\n## Category summary\n\n")
         f.write(markdown_table(category_summary.round(3)))
+        f.write("\n\n## Tokenizer performance summary\n\n")
+        f.write(markdown_table(perf_summary.round(3)))
         f.write("\n\n## Figures\n\n")
         for path in sorted(FIG.glob("*.png")):
             f.write(f"- `{path.name}`\n")
@@ -494,6 +733,9 @@ def main() -> None:
     print(f"Wrote {OUT / 'token_measurements_with_baseline.csv'}")
     print(f"Wrote {OUT / 'style_summary.csv'}")
     print(f"Wrote {OUT / 'category_summary.csv'}")
+    print(f"Wrote {OUT / 'latency_measurements.csv'}")
+    print(f"Wrote {OUT / 'throughput_measurements.csv'}")
+    print(f"Wrote {OUT / 'performance_summary.csv'}")
     print(f"Wrote figures to {FIG}")
 
 
