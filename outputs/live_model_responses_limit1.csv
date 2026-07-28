@@ -1,0 +1,9 @@
+scenario_id,category,style,style_label,run,model,prompt,required_slots,response,tokens,chars,elapsed_s
+status_readme_tests,simple_status,super_caveman,Super caveman,0,gpt-4.1-nano,Can you update the README and run the tests?,"action,evidence",Update README. Run tests.,6,25,2.2018481999984942
+status_readme_tests,simple_status,pure_caveman,Pure caveman,0,gpt-4.1-nano,Can you update the README and run the tests?,"action,evidence",Update README. Run tests.,6,25,2.851806899998337
+status_readme_tests,simple_status,soft_caveman,Somewhat caveman,0,gpt-4.1-nano,Can you update the README and run the tests?,"action,evidence","Update README.  
+Run tests.  
+Action pending.  
+Evidence needed.",15,64,1.6058818000019528
+status_readme_tests,simple_status,concise_english,Concise English,0,gpt-4.1-nano,Can you update the README and run the tests?,"action,evidence","Please specify the updates required for the README. Once provided, I will update the document and run the tests accordingly.",23,124,2.5850038999924436
+status_readme_tests,simple_status,regular_output,Verbose regular,0,gpt-4.1-nano,Can you update the README and run the tests?,"action,evidence","Sure, I can help update the README and run the tests. Please provide the details or the specific updates you'd like to include in the README, and let me know which testing framework or commands to use for running the tests.",45,223,1.4211193999508396

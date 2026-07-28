@@ -24,3 +24,7 @@ Thumbs.db
 # Local scratch
 tmp/
 *.log
+
+# Secrets
+.env
+.env.*

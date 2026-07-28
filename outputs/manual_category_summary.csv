@@ -19,8 +19,8 @@ educational_explanation,pure_caveman,Pure caveman,5,11.8,46.399397703745535,1.0,
 educational_explanation,concise_english,Concise English,5,17.0,22.764916243177115,1.0,0.0
 educational_explanation,soft_caveman,Somewhat caveman,5,17.0,22.764916243177115,1.0,0.0
 educational_explanation,regular_output,Verbose regular,5,22.0,0.0,1.0,0.0
+final_summary,super_caveman,Super caveman,5,7.8,65.79710144927536,0.6666666666666666,1.0
 final_summary,pure_caveman,Pure caveman,5,8.0,64.92753623188406,0.6666666666666666,1.0
-final_summary,super_caveman,Super caveman,5,8.0,64.92753623188406,0.6666666666666666,1.0
 final_summary,concise_english,Concise English,5,17.8,21.972049689440993,1.0,0.0
 final_summary,soft_caveman,Somewhat caveman,5,17.8,21.972049689440993,1.0,0.0
 final_summary,regular_output,Verbose regular,5,22.8,0.0,1.0,0.0
@@ -34,7 +34,7 @@ simple_status,pure_caveman,Pure caveman,5,8.2,42.44505494505495,1.0,0.0
 simple_status,concise_english,Concise English,5,12.2,14.14835164835165,1.0,0.0
 simple_status,soft_caveman,Somewhat caveman,5,12.2,14.14835164835165,1.0,0.0
 simple_status,regular_output,Verbose regular,5,14.2,0.0,1.0,0.0
-test_result,super_caveman,Super caveman,5,7.8,49.27710301394512,1.0,1.0
+test_result,super_caveman,Super caveman,5,7.6,50.815564552406656,1.0,1.0
 test_result,pure_caveman,Pure caveman,5,8.2,47.70445344129554,1.0,0.0
 test_result,concise_english,Concise English,5,11.8,23.895636527215476,1.0,0.0
 test_result,soft_caveman,Somewhat caveman,5,12.6,18.231893837156996,1.0,0.0

@@ -4,7 +4,7 @@
 
 | style           | style_label      | mean_tokens | median_tokens | total_tokens | mean_reduction_pct | mean_task_state_score | mean_ambiguity_score | followup_rate | dropped_risk_rate |
 | --------------- | ---------------- | ----------- | ------------- | ------------ | ------------------ | --------------------- | -------------------- | ------------- | ----------------- |
-| super_caveman   | Super caveman    | 7.044       | 8.0           | 317          | 57.209             | 0.963                 | 2.889                | 1.0           | 0.0               |
+| super_caveman   | Super caveman    | 7.0         | 8.0           | 315          | 57.477             | 0.963                 | 2.889                | 1.0           | 0.0               |
 | pure_caveman    | Pure caveman     | 8.067       | 8.0           | 363          | 51.678             | 0.963                 | 3.889                | 0.111         | 0.0               |
 | concise_english | Concise English  | 12.533      | 13.0          | 564          | 25.537             | 1.0                   | 5.0                  | 0.0           | 0.0               |
 | soft_caveman    | Somewhat caveman | 12.733      | 13.0          | 573          | 24.283             | 1.0                   | 5.0                  | 0.0           | 0.0               |
@@ -34,8 +34,8 @@
 | educational_explanation | concise_english | Concise English  | 5              | 17.0        | 22.765             | 1.0                   | 0.0           |
 | educational_explanation | soft_caveman    | Somewhat caveman | 5              | 17.0        | 22.765             | 1.0                   | 0.0           |
 | educational_explanation | regular_output  | Verbose regular  | 5              | 22.0        | 0.0                | 1.0                   | 0.0           |
+| final_summary           | super_caveman   | Super caveman    | 5              | 7.8         | 65.797             | 0.667                 | 1.0           |
 | final_summary           | pure_caveman    | Pure caveman     | 5              | 8.0         | 64.928             | 0.667                 | 1.0           |
-| final_summary           | super_caveman   | Super caveman    | 5              | 8.0         | 64.928             | 0.667                 | 1.0           |
 | final_summary           | concise_english | Concise English  | 5              | 17.8        | 21.972             | 1.0                   | 0.0           |
 | final_summary           | soft_caveman    | Somewhat caveman | 5              | 17.8        | 21.972             | 1.0                   | 0.0           |
 | final_summary           | regular_output  | Verbose regular  | 5              | 22.8        | 0.0                | 1.0                   | 0.0           |
@@ -49,7 +49,7 @@
 | simple_status           | concise_english | Concise English  | 5              | 12.2        | 14.148             | 1.0                   | 0.0           |
 | simple_status           | soft_caveman    | Somewhat caveman | 5              | 12.2        | 14.148             | 1.0                   | 0.0           |
 | simple_status           | regular_output  | Verbose regular  | 5              | 14.2        | 0.0                | 1.0                   | 0.0           |
-| test_result             | super_caveman   | Super caveman    | 5              | 7.8         | 49.277             | 1.0                   | 1.0           |
+| test_result             | super_caveman   | Super caveman    | 5              | 7.6         | 50.816             | 1.0                   | 1.0           |
 | test_result             | pure_caveman    | Pure caveman     | 5              | 8.2         | 47.704             | 1.0                   | 0.0           |
 | test_result             | concise_english | Concise English  | 5              | 11.8        | 23.896             | 1.0                   | 0.0           |
 | test_result             | soft_caveman    | Somewhat caveman | 5              | 12.6        | 18.232             | 1.0                   | 0.0           |
