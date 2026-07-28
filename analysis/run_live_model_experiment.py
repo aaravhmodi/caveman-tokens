@@ -55,6 +55,10 @@ def load_dotenv(path: Path) -> None:
         os.environ.setdefault(key, value)
 
 
+def safe_model_name(model: str) -> str:
+    return model.replace("/", "_").replace(":", "_")
+
+
 def main() -> None:
     load_dotenv(ROOT / ".env")
     if not os.getenv("OPENAI_API_KEY"):
@@ -66,7 +70,9 @@ def main() -> None:
     rows = []
     scenarios = SCENARIOS[:SCENARIO_LIMIT] if SCENARIO_LIMIT else SCENARIOS
 
-    suffix = f"_limit{SCENARIO_LIMIT}" if SCENARIO_LIMIT else ""
+    suffix = f"_{safe_model_name(MODEL)}"
+    if SCENARIO_LIMIT:
+        suffix += f"_limit{SCENARIO_LIMIT}"
     output_path = OUT / f"live_model_responses{suffix}.csv"
     try:
         for scenario in scenarios:
