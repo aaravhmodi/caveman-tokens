@@ -16,8 +16,11 @@ OUT = ROOT / "outputs"
 FIG = OUT / "figures"
 TABLE_IMG = OUT / "tables"
 
-INPUT_USD_PER_MTOK = 0.10
-OUTPUT_USD_PER_MTOK = 0.40
+PRICING = {
+    "gpt-4.1-nano": {"input": 0.10, "output": 0.40},
+    "gpt-4.1-mini": {"input": 0.40, "output": 1.60},
+    "gpt-4o-mini": {"input": 0.15, "output": 0.60},
+}
 
 
 def savefig(name: str) -> None:
@@ -27,23 +30,27 @@ def savefig(name: str) -> None:
 
 
 def main() -> None:
-    path = OUT / "live_model_responses.csv"
-    if not path.exists():
-        raise SystemExit("outputs/live_model_responses.csv not found. Run run_live_model_experiment.py first.")
+    paths = sorted(OUT.glob("live_model_responses_*.csv"))
+    paths = [path for path in paths if "limit" not in path.name]
+    if not paths and (OUT / "live_model_responses.csv").exists():
+        paths = [OUT / "live_model_responses.csv"]
+    if not paths:
+        raise SystemExit("No live model response CSVs found. Run run_live_model_experiment.py first.")
 
-    df = pd.read_csv(path)
+    df = pd.concat([pd.read_csv(path) for path in paths], ignore_index=True)
+    df.to_csv(OUT / "live_model_responses_all.csv", index=False)
     baseline = (
         df[df["style"] == "regular_output"]
-        .groupby(["scenario_id", "run"], as_index=False)["tokens"]
+        .groupby(["model", "scenario_id", "run"], as_index=False)["tokens"]
         .mean()
         .rename(columns={"tokens": "baseline_tokens"})
     )
-    joined = df.merge(baseline, on=["scenario_id", "run"])
+    joined = df.merge(baseline, on=["model", "scenario_id", "run"])
     joined["token_reduction_pct"] = 100 * (1 - joined["tokens"] / joined["baseline_tokens"])
     joined.to_csv(OUT / "live_model_measurements.csv", index=False)
 
     summary = (
-        joined.groupby(["style", "style_label"], as_index=False)
+        joined.groupby(["model", "style", "style_label"], as_index=False)
         .agg(
             mean_tokens=("tokens", "mean"),
             median_tokens=("tokens", "median"),
@@ -53,18 +60,17 @@ def main() -> None:
             total_api_input_tokens=("api_input_tokens", "sum"),
             total_api_output_tokens=("api_output_tokens", "sum"),
         )
-        .set_index("style")
-        .loc[STYLE_ORDER]
-        .reset_index()
+        .sort_values(["model", "mean_tokens"])
     )
-    summary["estimated_cost_usd"] = (
-        summary["total_api_input_tokens"] / 1_000_000 * INPUT_USD_PER_MTOK
-        + summary["total_api_output_tokens"] / 1_000_000 * OUTPUT_USD_PER_MTOK
+    summary["estimated_cost_usd"] = summary.apply(
+        lambda row: row["total_api_input_tokens"] / 1_000_000 * PRICING.get(row["model"], PRICING["gpt-4.1-nano"])["input"]
+        + row["total_api_output_tokens"] / 1_000_000 * PRICING.get(row["model"], PRICING["gpt-4.1-nano"])["output"],
+        axis=1,
     )
     summary.to_csv(OUT / "live_model_style_summary.csv", index=False)
 
     category = (
-        joined.groupby(["category", "style", "style_label"], as_index=False)
+        joined.groupby(["model", "category", "style", "style_label"], as_index=False)
         .agg(
             mean_tokens=("tokens", "mean"),
             mean_reduction_pct=("token_reduction_pct", "mean"),
@@ -74,40 +80,65 @@ def main() -> None:
     )
     category.to_csv(OUT / "live_model_category_summary.csv", index=False)
 
-    labels = summary["style_label"]
-    colors = [COLORS[s] for s in summary["style"]]
+    model_order = sorted(summary["model"].unique())
+    trend = summary.set_index(["model", "style"]).sort_index()
+    x = range(len(STYLE_ORDER))
+    width = 0.22
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.8))
-    ax.bar(labels, summary["mean_tokens"], color=colors)
+    fig, ax = plt.subplots(figsize=(9.5, 5.2))
+    for idx, model in enumerate(model_order):
+        subset = trend.loc[model].loc[STYLE_ORDER].reset_index()
+        ax.bar([n + (idx - 1) * width for n in x], subset["mean_tokens"], width=width, label=model)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([STYLE_LABELS[s] for s in STYLE_ORDER], rotation=15)
     ax.set_ylabel("Mean model output tokens")
-    ax.set_title("Live model output tokens by protocol")
-    ax.tick_params(axis="x", rotation=15)
-    for i, value in enumerate(summary["mean_tokens"]):
-        ax.text(i, value + 0.6, f"{value:.1f}", ha="center", fontsize=8)
+    ax.set_title("Live model output tokens by protocol and model")
+    ax.legend(frameon=False, fontsize=8)
     savefig("07_live_mean_tokens_by_protocol.png")
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.8))
-    ax.bar(labels, summary["mean_reduction_pct"], color=colors)
+    fig, ax = plt.subplots(figsize=(9.5, 5.2))
+    for idx, model in enumerate(model_order):
+        subset = trend.loc[model].loc[STYLE_ORDER].reset_index()
+        ax.bar([n + (idx - 1) * width for n in x], subset["mean_reduction_pct"], width=width, label=model)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([STYLE_LABELS[s] for s in STYLE_ORDER], rotation=15)
     ax.set_ylabel("Reduction vs verbose regular (%)")
-    ax.set_title("Live model token reduction by protocol")
+    ax.set_title("Live model token reduction by protocol and model")
     ax.set_ylim(0, 100)
-    ax.tick_params(axis="x", rotation=15)
-    for i, value in enumerate(summary["mean_reduction_pct"]):
-        ax.text(i, value + 1, f"{value:.0f}%", ha="center", fontsize=8)
+    ax.legend(frameon=False, fontsize=8)
     savefig("08_live_token_reduction_by_protocol.png")
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.8))
-    ax.bar(labels, summary["mean_elapsed_s"], color=colors)
+    fig, ax = plt.subplots(figsize=(9.5, 5.2))
+    for idx, model in enumerate(model_order):
+        subset = trend.loc[model].loc[STYLE_ORDER].reset_index()
+        ax.bar([n + (idx - 1) * width for n in x], subset["mean_elapsed_s"], width=width, label=model)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([STYLE_LABELS[s] for s in STYLE_ORDER], rotation=15)
     ax.set_ylabel("Mean elapsed seconds")
-    ax.set_title("Live model elapsed time by protocol")
-    ax.tick_params(axis="x", rotation=15)
-    for i, value in enumerate(summary["mean_elapsed_s"]):
-        ax.text(i, value + 0.03, f"{value:.2f}s", ha="center", fontsize=8)
+    ax.set_title("Live model elapsed time by protocol and model")
+    ax.legend(frameon=False, fontsize=8)
     savefig("09_live_elapsed_time_by_protocol.png")
+
+    fig, ax = plt.subplots(figsize=(8.5, 5.2))
+    pivot = summary.pivot_table(index="model", columns="style_label", values="mean_tokens")[
+        [STYLE_LABELS[s] for s in STYLE_ORDER]
+    ]
+    im = ax.imshow(pivot.values, aspect="auto", cmap="YlOrRd")
+    ax.set_xticks(range(len(pivot.columns)))
+    ax.set_xticklabels(pivot.columns, rotation=25, ha="right")
+    ax.set_yticks(range(len(pivot.index)))
+    ax.set_yticklabels(pivot.index)
+    ax.set_title("Mean output tokens: model x protocol")
+    for i in range(pivot.shape[0]):
+        for j in range(pivot.shape[1]):
+            ax.text(j, i, f"{pivot.iloc[i, j]:.1f}", ha="center", va="center", fontsize=8)
+    fig.colorbar(im, ax=ax, label="Mean tokens")
+    savefig("10_live_model_protocol_heatmap.png")
 
     save_table_image(
         summary[
             [
+                "model",
                 "style_label",
                 "mean_tokens",
                 "mean_reduction_pct",
