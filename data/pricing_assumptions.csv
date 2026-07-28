@@ -1,0 +1,5 @@
+provider,model,input_usd_per_mtok,output_usd_per_mtok,source,checked_date
+OpenAI,gpt-5-mini,0.25,2.00,https://developers.openai.com/api/docs/models/gpt-5-mini,2026-07-28
+Anthropic,Claude Haiku 4.5,1.00,5.00,https://claude.com/pricing?m=1,2026-07-28
+Anthropic,Claude Sonnet 4.6,3.00,15.00,https://claude.com/pricing?m=1,2026-07-28
+Anthropic,Claude Opus 4.7,5.00,25.00,https://claude.com/pricing?m=1,2026-07-28
