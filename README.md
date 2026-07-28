@@ -1,11 +1,12 @@
 # Caveman Tokens
 
-Reproducible benchmark package for a technical paper on token-minimal assistant communication.
+Reproducible benchmark package for a technical article on minimum viable language for coding agents.
 
 ## Contents
 
 - `paper/caveman_tokens_paper.md` - post-ready research-paper draft.
-- `analysis/run_analysis.py` - token counting, latency/throughput measurement, memory tracing, and figure generation.
+- `analysis/run_analysis.py` - exploratory hand-written benchmark, rubric scoring, and figure/table generation.
+- `analysis/run_live_model_experiment.py` - optional live-model response collection when `OPENAI_API_KEY` is set.
 - `outputs/` - generated CSVs and figures.
 
 ## Reproduce
@@ -14,17 +15,26 @@ Reproducible benchmark package for a technical paper on token-minimal assistant 
 python analysis/run_analysis.py
 ```
 
-The analysis uses `tiktoken` with `o200k_base` as the tokenizer. The results focus on output-token usage and tokenizer-side benchmark metrics, not prices.
+The analysis uses `tiktoken` with `o200k_base` as the tokenizer. The current main benchmark is explicitly exploratory because responses are hand-written.
 
 Key generated files:
 
-- `outputs/style_summary.csv`
-- `outputs/category_summary.csv`
-- `outputs/latency_measurements.csv`
-- `outputs/throughput_measurements.csv`
-- `outputs/performance_summary.csv`
-- `outputs/figures/01_mean_tokens_by_style.png` through `outputs/figures/26_throughput_memory_tradeoff.png`
-- `outputs/tables/01_style_summary_table.png`
-- `outputs/tables/02_category_summary_table.png`
-- `outputs/tables/03_performance_summary_table.png`
-- `outputs/tables/04_latency_summary_table.png`
+- `outputs/manual_responses.csv`
+- `outputs/manual_measurements.csv`
+- `outputs/manual_style_summary.csv`
+- `outputs/manual_category_summary.csv`
+- `outputs/figures/01_mean_tokens_by_protocol.png` through `outputs/figures/06_ambiguity_by_protocol.png`
+- `outputs/tables/01_main_results_table.png`
+- `outputs/tables/02_category_results_table.png`
+
+## Optional Live Model Run
+
+```powershell
+$env:OPENAI_API_KEY="..."
+python analysis/run_live_model_experiment.py
+```
+
+Optional environment variables:
+
+- `CAVEMAN_MODEL`, default `gpt-4.1-mini`
+- `CAVEMAN_RUNS`, default `3`

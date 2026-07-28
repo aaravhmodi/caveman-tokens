@@ -1,338 +1,230 @@
-# Caveman Tokens: Can We Make Agent Communication Shorter Without Losing the State?
+# Caveman Tokens: Finding the Minimum Viable Language for Coding Agents
 
 ## TL;DR
 
-Coding agents often spend tokens on conversational scaffolding rather than task state. I benchmarked four assistant response protocols across 12 agent scenarios: **pure caveman**, **somewhat caveman**, **concise English**, and **regular output**. Using `tiktoken` with `o200k_base`, pure caveman averaged **7.9 output tokens** per turn versus **22.9** for regular output, a **65.7% reduction**. Somewhat caveman averaged **9.1 tokens**, saved **60.3%**, and preserved all tracked task-state keywords in this proxy benchmark. The strongest result is not that agents should literally talk like cavemen; it is that agent status updates can be treated as a measurable compression problem.
+Coding agents often spend output tokens on conversational scaffolding rather than task state. This repo now treats the project as two experiments:
 
-## Abstract
+1. An **exploratory hand-written protocol benchmark** over 45 scenarios.
+2. An **optional live-model benchmark** that should be run before making strong claims about real model behavior.
 
-LLM agent interfaces usually optimize for helpfulness, politeness, and legibility, but not for output-token efficiency. This matters because coding agents produce many low-information status turns: acknowledgements, blockers, current-action updates, test reports, and short summaries. We introduce a small benchmark for **response protocol compression**, comparing five styles that represent increasing levels of grammatical fullness. The newest condition, **super caveman**, is an intentional lower-bound stress test: say almost nothing and see what breaks. Inspired by tokenizer benchmark methodology, we evaluate multiple text domains, report token counts, compression ratios, keyword-retention proxies, tokenizer latency, throughput, and memory. Super caveman responses reduce mean output tokens by **77.8%** relative to regular assistant output, but keyword coverage falls to **0.572**. Somewhat caveman responses reduce output tokens by **60.3%** while achieving **1.00 keyword coverage** on tracked task-state terms. Overall, the useful design target is a terse structured protocol that preserves action, blocker, evidence, and risk fields, not arbitrary minimum-length replies.
+In the manual benchmark, **Super Caveman** averages **7.0 output tokens** versus **16.7** for verbose regular output, a **57.2% reduction**, but it has a **100% estimated follow-up rate** because the replies are too ambiguous. **Pure Caveman** averages **8.1 tokens**, saves **51.7%**, and lowers estimated follow-up risk to **11.1%**. The serious conclusion is not "agents should talk like cavemen"; it is that coding agents may benefit from a minimum viable status protocol that preserves action, blocker, evidence, and risk without conversational filler.
 
-## 1. Motivation
+## 1. The Problem: AI Talks Too Much
 
-When people discuss reducing LLM usage, they usually focus on model choice, context truncation, prompt compression, caching, retrieval quality, or batching. But there is a smaller and more local question:
+Many coding-agent messages are not explanations. They are status packets:
 
-**Can the assistant's own output language be compressed without losing the operational state the user needs?**
+- what the agent is doing
+- what input is missing
+- what evidence exists
+- what risk remains
+- what changed
 
-This is especially relevant for coding agents. A long explanatory response is valuable when the user needs reasoning or a postmortem. But many turns are not like that. They are closer to a protocol message:
+Full English is often useful, but not always necessary. The caveman metaphor is a deliberately silly way to ask a serious systems-design question:
 
-- I started the task.
-- I need a missing input.
-- I fixed the issue.
-- Tests passed.
-- There is remaining risk.
+**What is the minimum viable language for an AI coding agent?**
 
-Natural English carries these states clearly, but often with extra glue. For example:
+The hook is caveman speech. The research question is protocol compression.
 
-```text
-I will update the README, run the test suite, and then report what changed and whether anything failed.
-```
+## 2. Four Stages, Plus One Stress Test
 
-The same state can be compressed:
+The benchmark uses five protocol styles:
 
-```text
-me update README, then run tests.
-```
-
-The question is not whether the compressed version is pretty. The question is whether it preserves the useful bits. That makes this a measurement problem, not just a style preference.
-
-## 2. Related Framing
-
-This project borrows its benchmark framing from technical tokenizer write-ups such as Aarav Modi's FastBPE post: define a common interface, measure multiple metrics, test across domains, and separate the main optimization target from correctness constraints. In FastBPE, the hard constraint is exact token-ID compatibility: a faster tokenizer is only useful as a drop-in replacement if it emits the same token IDs. In this project, the equivalent constraint is weaker and messier: a shorter response is only useful if it preserves enough task state for the user to continue.
-
-The comparison is not exact. Token IDs can be compared with `candidate_ids == reference_ids`. Response utility cannot be reduced to a single exact equality check. I therefore use keyword coverage as a simple proxy, and explicitly treat it as incomplete.
-
-## 3. Response Protocols
-
-The benchmark compares five protocols:
-
-| Style | Example | Intended role |
+| Protocol | Example | Role |
 | --- | --- | --- |
-| Super caveman | `do README. test.` | Lower-bound stress test: minimum possible status |
-| Pure caveman | `me edit README. me test.` | Maximum compression while retaining rough meaning |
-| Somewhat caveman | `me update README, then run tests.` | Terse protocol with light grammar |
-| Concise English | `I'll update the README and run the tests.` | Normal short English |
-| Regular output | `I will update the README, run the test suite, and then report what changed and whether anything failed.` | Baseline helpful assistant prose |
+| Super caveman | `do README. test.` | Lowest-token stress test |
+| Pure caveman | `update README. run tests.` | Primitive but mostly meaningful |
+| Somewhat caveman | `me: update README; evidence: report test result.` | Terse structured language |
+| Concise English | `Action: update README; Evidence: report test result.` | Compact professional baseline |
+| Verbose regular | `I will update README. The evidence is that report test result.` | Verbose conversational baseline |
 
-You can think of each style as an adapter with the same logical input and a different response surface:
+The baseline is intentionally described as **verbose regular output**, not "normal best possible assistant output." This matters because some gains come from removing padding, not specifically from caveman grammar.
 
-```python
-class ResponseStyleAdapter:
-    name: str
+## 3. Benchmark Design
 
-    def respond(self, scenario: Scenario) -> str:
-        ...
+The hand-written benchmark now contains **45 scenarios**, with **five scenarios per category**:
+
+- simple status
+- tool update
+- blocker
+- clarification
+- test result
+- code explanation
+- risk disclosure
+- final summary
+- educational explanation
+
+Each scenario is represented as task-state slots:
+
+```text
+action
+blocker
+evidence
+risk
+answer
+detail
 ```
 
-The benchmark does not call live models. The responses are hand-written so the experiment isolates the effect of response protocol length rather than model variance.
+This replaces the earlier literal keyword-matching metric. The old metric could unfairly punish detailed responses for using synonyms. The new score asks whether required slots are retained.
 
-## 4. Benchmark Corpus
+## 4. Metrics
 
-The benchmark contains 12 scenarios across varied agent-message domains:
+### Token Count
 
-| Category | Example scenario |
-| --- | --- |
-| coding workflow | acknowledge task, state next action |
-| blocker | missing production deployment information |
-| confirmation | confirm an import fix |
-| error explanation | explain a TypeScript build error |
-| clarification | ask what "make it better" means |
-| risk | report that correctness is not guaranteed |
-| summary | summarize parser/test/API changes |
-| math | report a token-reduction calculation |
-| code | provide a minimal Python empty-string check |
-| edge case | mention unicode/tokenizer handling |
-| long context | describe how to scan before editing |
-
-This is intentionally closer to a tokenizer benchmark than a single cherry-picked example. Different text domains have different punctuation, code symbols, numbers, and phrase structures, so a communication-compression benchmark should not rely on one response type.
-
-## 5. Metrics
-
-### 5.1 Token Count
-
-Token count is measured with:
-
-```python
-tokens = len(encoding.encode(response))
-```
-
-where:
+Output tokens are counted with:
 
 ```python
 encoding = tiktoken.get_encoding("o200k_base")
+tokens = len(encoding.encode(response))
 ```
 
-### 5.2 Reduction Versus Regular Output
+### Token Reduction
 
-For each scenario and style:
+For each scenario:
 
 ```text
-token_reduction_pct = (1 - style_tokens / regular_tokens) * 100
+reduction = (1 - protocol_tokens / verbose_regular_tokens) * 100
 ```
 
-This is computed per scenario and then averaged across scenarios.
-
-### 5.3 Keyword Coverage Proxy
-
-Each scenario has a small set of task-state keywords. For example, a blocker response should preserve concepts like `target`, `access`, and `command`.
+### Task-State Score
 
 ```text
-keyword_coverage = matched_keywords / required_keywords
+task_state_score = retained_required_slots / required_slots
 ```
 
-This is deliberately stricter in some ways and weaker in others. It can miss synonyms, but it catches obvious deletion of task-state concepts.
+This is still a proxy. It is better than exact keyword matching, but it is not a human evaluation.
 
-### 5.4 Tokenizer Latency
+### Ambiguity And Follow-Up Risk
 
-Per-response latency is measured by encoding each response 200 times:
+Each response gets a 1-5 ambiguity score. A follow-up is marked likely when:
 
 ```text
-latency_ms = (end_time_ns - start_time_ns) / 1,000,000
+task_state_score < 0.85 or ambiguity_score <= 3
 ```
 
-The benchmark records mean, p50, p95, and p99 latency.
+This captures the main failure mode of extreme brevity: a response may technically contain a slot, but still be too compressed to be useful.
 
-### 5.5 Throughput
+## 5. Main Results
 
-Batch throughput repeats each group of responses 250 times and measures:
+![Mean tokens by protocol](../outputs/figures/01_mean_tokens_by_protocol.png)
 
-```text
-MB/s = bytes_processed / 1,000,000 / runtime_seconds
-tokens/s = tokens_generated / runtime_seconds
-docs/s = documents_encoded / runtime_seconds
-```
-
-These metrics answer different questions. MB/s is cleaner for raw text processing. Tokens/s depends on token density. Docs/s matters for many tiny agent messages.
-
-### 5.6 Memory
-
-Peak traced memory is measured with Python `tracemalloc` during batch encoding:
-
-```text
-peak_memory_bytes = max_traced_memory_during_encode
-```
-
-This is not total process RSS. It is a lightweight Python-level measurement that is still useful for comparing benchmark variants.
-
-## 6. Experimental Setup
-
-| Setting | Value |
-| --- | --- |
-| Platform | Windows, local workspace |
-| Python | 3.11.9 |
-| Tokenizer | `tiktoken` |
-| Encoding | `o200k_base` |
-| Scenarios | 12 |
-| Response styles | 5 |
-| Response documents | 60 |
-| Latency repeats | 200 per response |
-| Throughput trials | 7 |
-| Throughput repeat factor | 250 |
-| Disk I/O in timed loop | No |
-
-The benchmark focuses on encoding already-constructed response strings. It does not include model generation time, network latency, UI rendering, or disk loading.
-
-## 7. Token Count Results
-
-![Mean tokens by style](../outputs/figures/01_mean_tokens_by_style.png)
-
-| Style | Mean tokens | Median tokens | Total tokens | Mean reduction vs regular | Keyword coverage |
+| Protocol | Mean tokens | Reduction | Task-state score | Ambiguity | Follow-up rate |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Super caveman | 5.1 | 5.0 | 61 | 77.8% | 0.572 |
-| Pure caveman | 7.9 | 7.0 | 95 | 65.7% | 0.814 |
-| Somewhat caveman | 9.1 | 8.5 | 109 | 60.3% | 1.000 |
-| Concise English | 10.4 | 10.5 | 125 | 54.6% | 1.000 |
-| Regular output | 22.9 | 22.5 | 275 | 0.0% | 0.792 |
+| Super caveman | 7.0 | 57.2% | 0.963 | 2.9 | 1.000 |
+| Pure caveman | 8.1 | 51.7% | 0.963 | 3.9 | 0.111 |
+| Concise English | 12.5 | 25.5% | 1.000 | 5.0 | 0.000 |
+| Somewhat caveman | 12.7 | 24.3% | 1.000 | 5.0 | 0.000 |
+| Verbose regular | 16.7 | 0.0% | 1.000 | 5.0 | 0.000 |
 
-![Style summary table](../outputs/tables/01_style_summary_table.png)
+![Main results table](../outputs/tables/01_main_results_table.png)
 
-The main result is large and stable across styles: the compressed protocols cut output tokens by roughly half or more. Super caveman is shortest, but it is deliberately too primitive. Somewhat caveman is the best balanced style in this proxy benchmark.
+The headline result is no longer just "shorter text uses fewer tokens." The more interesting result is the trade-off:
 
-![Total tokens by style](../outputs/figures/02_total_tokens_by_style.png)
+- Super Caveman is the lower bound: very short, but too ambiguous.
+- Pure Caveman is still much shorter and less fragile.
+- Somewhat Caveman and Concise English preserve all slots, but save fewer tokens.
 
-Across only 12 turns, super caveman saves 214 output tokens relative to regular output. Pure caveman saves 180, and somewhat caveman saves 166. In a real agent loop with hundreds or thousands of small status messages, this style choice could become a meaningful output-token multiplier.
+## 6. The Minimum Language Frontier
 
-![Token reduction by style](../outputs/figures/03_savings_by_style.png)
+![Token reduction by protocol](../outputs/figures/02_token_reduction_by_protocol.png)
 
-The style ladder is monotonic: more conventional grammar uses more tokens. The gap between somewhat caveman and concise English is small; the gap between concise English and regular output is large.
+Super Caveman saves the most tokens, but that is not the recommended operating point. It is the "Token Stone Age" condition: useful as a lower-bound stress test.
 
-## 8. Correctness Proxy: State Retention
+![Tokens versus task-state score](../outputs/figures/03_tokens_vs_task_state_score.png)
 
-![Keyword coverage by style](../outputs/figures/04_keyword_coverage_by_style.png)
+The frontier plot is the most important figure. A good protocol should move left without moving down: fewer tokens at the same task-state quality.
 
-The keyword coverage result is the main warning against pure minimization. Super caveman is the hook, but also the failure mode: it gets the lowest token counts by deleting information. A response can be short while failing to explicitly mention the required axis of clarification, the missing deployment input, or the numeric interpretation of a result.
+![Follow-up rate by protocol](../outputs/figures/04_followup_rate_by_protocol.png)
 
-![Token/coverage frontier](../outputs/figures/05_tokens_vs_coverage_style_frontier.png)
+This plot is the caveat. If a response saves 10 tokens but causes a 100-token clarification turn, it did not actually save the conversation. The live-model benchmark should measure real follow-up turns directly.
 
-Somewhat caveman is the strongest point under this benchmark's simple metric: it is far shorter than regular output but retains all tracked keywords. Super caveman defines the lower frontier of brevity, not the recommended protocol.
+![Ambiguity by protocol](../outputs/figures/06_ambiguity_by_protocol.png)
 
-![Per-turn token/coverage points](../outputs/figures/06_tokens_vs_coverage_points.png)
+Ambiguity is where Super Caveman breaks. It often retains a coarse slot, but not enough detail to be operationally comfortable.
 
-The per-turn scatter plot shows that compression should be function-sensitive. Confirmations and code snippets tolerate extreme brevity. Blockers, risks, and clarifying questions need enough explicit structure to avoid extra back-and-forth.
+## 7. Category Results
 
-## 9. Domain Sensitivity
+![Tokens by category heatmap](../outputs/figures/05_tokens_by_category_heatmap.png)
 
-![Tokens by scenario](../outputs/figures/07_tokens_by_scenario.png)
+![Category table](../outputs/tables/02_category_results_table.png)
 
-Token savings appear across every scenario, not just the easiest examples.
+The expanded category set makes the article less dependent on one-off examples. It still should not be treated as broad evidence about all coding-agent communication, but it is stronger than the original 12-scenario version.
 
-![Token heatmap](../outputs/figures/08_token_heatmap.png)
+## 8. What This Proves, And What It Does Not
 
-The heatmap makes the ladder visible: regular output is consistently the highest-token column, while compressed styles stay low.
+This benchmark supports a modest claim:
 
-![Tokens by category](../outputs/figures/09_tokens_by_category.png)
+**Hand-written compressed agent protocols can preserve task-state slots while using substantially fewer output tokens than verbose regular output.**
 
-![Category token heatmap](../outputs/figures/24_category_token_heatmap.png)
+It does **not** prove:
 
-![Category summary table](../outputs/tables/02_category_summary_table.png)
+- live models will follow the protocols consistently
+- users will prefer the compressed styles
+- caveman language preserves quality in general
+- category-level results generalize beyond this small corpus
 
-Category-level behavior matters. Math and clarification responses punish overcompression more than confirmation responses. Code snippets compress well because the payload is already symbolic and compact.
+The current benchmark is exploratory. The serious article should say that plainly.
 
-## 10. Tokenizer Performance Results
+## 9. The Live-Model Experiment
 
-The benchmark also measures tokenization performance. These numbers should not be overinterpreted because the documents are tiny, but they show useful system effects.
+The repo includes `analysis/run_live_model_experiment.py`, which runs the same scenario bank through a real model under matched instructions:
 
-| Style | MB/s | Tokens/s | Docs/s | Peak traced memory |
-| --- | ---: | ---: | ---: | ---: |
-| Super caveman | 1.599 | 518,972 | 102,093 | 571,076 bytes |
-| Pure caveman | 2.012 | 587,999 | 74,274 | 800,008 bytes |
-| Somewhat caveman | 2.645 | 664,396 | 73,144 | 947,008 bytes |
-| Concise English | 2.914 | 667,202 | 64,051 | 1,098,015 bytes |
-| Regular output | 3.851 | 798,688 | 34,852 | 2,329,008 bytes |
+- Super Caveman
+- Pure Caveman
+- Somewhat Caveman
+- Concise English
+- Verbose regular
 
-![Tokenizer performance summary table](../outputs/tables/03_performance_summary_table.png)
+The script writes `outputs/live_model_responses.csv`. It was not run here because `OPENAI_API_KEY` is not set in the environment.
 
-![Mean latency by style](../outputs/figures/18_latency_mean_by_style.png)
+The stronger article should run:
 
-![Latency percentiles by style](../outputs/figures/19_latency_percentiles_by_style.png)
+```text
+45 scenarios x 5 protocols x 3 runs = 675 model responses
+```
 
-![Tokenizer latency summary table](../outputs/tables/04_latency_summary_table.png)
-
-Latency is tiny for all styles, but longer outputs generally take longer per document. Percentiles are included because averages hide tail behavior, even in small preprocessing tasks.
-
-![MB/s throughput by style](../outputs/figures/20_throughput_mbs_by_style.png)
-
-Regular output has the highest MB/s. This is not a contradiction. Longer strings amortize fixed per-call overhead better, so MB/s can improve even while the system processes fewer documents.
-
-![Tokens/s by style](../outputs/figures/21_throughput_tokens_by_style.png)
-
-Tokens/s has the same caveat as in tokenizer benchmarks: it depends on how many tokens the text produces. A high tokens/s number does not mean fewer model-visible tokens.
-
-![Peak memory by style](../outputs/figures/22_peak_memory_by_style.png)
-
-Pure caveman has the lowest traced peak memory because the encoded outputs are shorter. Regular output uses the most memory in this benchmark.
-
-![Throughput by category](../outputs/figures/23_throughput_mbs_by_category.png)
-
-The throughput-by-category plot is a reminder that text distribution matters. Punctuation-heavy, code-heavy, and prose-heavy strings do not behave identically.
-
-![Length versus latency](../outputs/figures/25_length_vs_latency.png)
-
-![Throughput-memory tradeoff](../outputs/figures/26_throughput_memory_tradeoff.png)
-
-The practical lesson is that output compression does not automatically maximize every tokenizer-performance metric. It reduces generated tokens and memory footprint, while raw MB/s can favor longer strings because of overhead amortization.
-
-## 11. Additional Diagnostic Figures
-
-The script also generates:
-
-- `10_token_distribution_boxplot.png`
-- `11_cumulative_tokens.png`
-- `12_chars_vs_tokens.png`
-- `13_chars_per_token_by_style.png`
-- `14_tokens_saved_by_scenario.png`
-- `15_token_histogram.png`
-- `16_response_prompt_ratio.png`
-- `17_compression_ratio.png`
-
-These are not all needed in the final post, but they are useful while deciding which figures tell the clearest story.
-
-## 12. What This Proves So Far
-
-The current benchmark supports three claims:
-
-First, agent status messages are compressible. Super caveman cuts mean output tokens from 22.9 to 5.1, and pure caveman cuts them to 7.9.
-
-Second, maximum compression is not automatically the best design point. Somewhat caveman uses 4.0 more tokens per turn than super caveman, but preserves all tracked keywords.
-
-Third, response style should be evaluated across multiple message categories. A style that works for confirmations may be too ambiguous for blockers, risk reports, or clarifying questions.
-
-## 13. Limitations
-
-This benchmark is still small. The responses are hand-written rather than generated by live models. Keyword coverage is a rough proxy for utility, not a human evaluation. The regular-output baseline could be made shorter by a different author. The tokenizer benchmark measures only `tiktoken` on already-constructed strings, not generation time. Peak memory is measured with `tracemalloc`, not total process memory.
-
-Most importantly, user preference is not measured. A response protocol can be token-efficient and still be disliked. A production evaluation should measure tokens at fixed task success and fixed user satisfaction.
-
-## 14. Next Experiments
-
-The next benchmark should add live model outputs under matched instructions:
-
-- respond normally
-- respond concisely
-- respond in somewhat caveman style
-- respond in super caveman style
-- respond in pure caveman style
-- respond under a strict output-token budget
-
-For each model, measure:
+Then score:
 
 - output tokens
-- task success
-- clarification rate
-- user-rated annoyance
-- user-rated trust
-- latency
-- whether the response preserved action, blocker, evidence, and risk slots
+- task-state retention
+- ambiguity
+- follow-up likelihood
+- factual or risk information dropped
+- actual completion latency
 
-The important metric is not raw brevity. It is **tokens used at the same level of task success**.
+That would turn the article from "promising constructed benchmark" into a much stronger model-behavior experiment.
 
-## 15. Conclusion
+## 10. What To Cut From The Main Article
 
-Caveman Tokens reframes assistant verbosity as a compression benchmark. The super caveman condition is the fun hook and the lower-bound stress test: it shows how few tokens a status message can use before meaning starts to fall away. The serious result is that a semi-structured, somewhat caveman protocol can save about 60% of output tokens while preserving tracked task-state concepts in this benchmark. That is enough to justify a larger live-model evaluation.
+The old draft had too many figures and a tokenizer latency section. Those measurements are reproducible, but they distract from the actual question. The main Medium article should keep roughly six figures:
+
+1. Mean output tokens by protocol
+2. Token reduction by protocol
+3. Tokens versus task-state score
+4. Follow-up risk by protocol
+5. Tokens by category
+6. One central results table
+
+Tokenizer latency, memory, histograms, and raw per-scenario plots belong in an appendix or the repo.
+
+## 11. Conclusion
+
+Caveman Tokens works best as a memorable framing for a real agent-UX question:
+
+**How little language does a coding agent need to communicate useful state?**
+
+Super Caveman is funny and useful as the lower-bound failure mode. Pure Caveman shows large token reductions with less ambiguity. The likely product direction is not caveman roleplay, but a structured minimum viable status protocol:
+
+```text
+ACTION: edit README
+NEXT: run tests
+EVIDENCE: report result
+RISK: edge cases remain
+```
+
+That is the serious destination hiding inside the joke.
 
 ## References
 
 - Aarav Modi, "FastBPE: Can We Make Tokenization Faster Without Changing the Tokens?", Medium, 2026. https://medium.com/@aaravmodi20/fastbpe-can-we-make-tokenization-faster-without-changing-the-tokens-7e2d644b1152
 - Neel Nanda, "Highly Opinionated Advice on How to Write ML Papers", AI Alignment Forum, 2025. https://www.alignmentforum.org/posts/eJGptPbbFPZGLpjsp/highly-opinionated-advice-on-how-to-write-ml-papers
 - OpenAI `tiktoken` README. https://github.com/openai/tiktoken/blob/main/README.md
-- TokenizerBench project description. https://pypi.org/project/tokenizerbench/
