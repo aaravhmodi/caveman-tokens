@@ -62,10 +62,10 @@
 
 | style           | style_label      | mb_per_s | tokens_per_s | docs_per_s | peak_memory_bytes |
 | --------------- | ---------------- | -------- | ------------ | ---------- | ----------------- |
-| concise_english | Concise English  | 2.072    | 474279.875   | 45530.868  | 1098008.0         |
-| pure_caveman    | Pure caveman     | 1.509    | 441188.28    | 55729.046  | 800008.0          |
-| regular_output  | Regular output   | 2.677    | 555249.168   | 24229.055  | 2329014.857       |
-| soft_caveman    | Somewhat caveman | 1.676    | 420849.308   | 46332.034  | 947008.0          |
+| concise_english | Concise English  | 1.273    | 291364.536   | 27970.995  | 1098008.0         |
+| pure_caveman    | Pure caveman     | 0.967    | 282778.692   | 35719.414  | 800008.0          |
+| regular_output  | Regular output   | 1.824    | 378285.52    | 16507.005  | 2329014.857       |
+| soft_caveman    | Somewhat caveman | 1.06     | 266334.914   | 29321.275  | 947008.0          |
 
 ## Figures
 
