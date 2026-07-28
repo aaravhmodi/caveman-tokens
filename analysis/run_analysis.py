@@ -358,7 +358,7 @@ def make_plots(joined: pd.DataFrame, summary: pd.DataFrame) -> None:
 
     fig, ax = plt.subplots(figsize=(8, 4.8))
     data = [joined[joined["style"] == style]["tokens"].tolist() for style in STYLE_ORDER]
-    box = ax.boxplot(data, labels=[STYLE_LABELS[s] for s in STYLE_ORDER], patch_artist=True)
+    box = ax.boxplot(data, tick_labels=[STYLE_LABELS[s] for s in STYLE_ORDER], patch_artist=True)
     for patch, style in zip(box["boxes"], STYLE_ORDER):
         patch.set_facecolor(COLORS[style])
         patch.set_alpha(0.75)

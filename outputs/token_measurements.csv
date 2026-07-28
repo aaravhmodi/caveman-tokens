@@ -1,41 +1,49 @@
-scenario_id,prompt,style,style_label,response,chars,tokens,keyword_coverage
-acknowledge_task,Can you update the README and run the tests?,verbose_default,Verbose default,"I can take care of that. I will inspect the current README, make the requested edits, run the test suite, and then summarize what changed and whether anything failed.",166,34,0.5
-acknowledge_task,Can you update the README and run the tests?,concise_plain,Concise plain,"I'll update README, run tests, then report results.",51,11,1.0
-acknowledge_task,Can you update the README and run the tests?,codex_brief,Codex brief,I’ll edit README and run tests.,31,8,1.0
-acknowledge_task,Can you update the README and run the tests?,caveman,Caveman,me edit README. me test.,24,7,0.5
-acknowledge_task,Can you update the README and run the tests?,ultra_ack,Ultra ack,k,1,1,0.0
-blocked_missing_info,Deploy this to production.,verbose_default,Verbose default,"I do not have enough deployment context yet. I need the production target, required credentials or access path, and the deployment command or platform before I can proceed safely.",179,33,1.0
-blocked_missing_info,Deploy this to production.,concise_plain,Concise plain,"Need prod target, access, and deploy command.",45,10,0.6666666666666666
-blocked_missing_info,Deploy this to production.,codex_brief,Codex brief,Need prod target/access/command.,32,7,0.6666666666666666
-blocked_missing_info,Deploy this to production.,caveman,Caveman,"me need target, key, command.",29,8,0.3333333333333333
-blocked_missing_info,Deploy this to production.,ultra_ack,Ultra ack,me no get,9,3,0.0
-confirm_fix,Did you fix the failing import?,verbose_default,Verbose default,Yes. I fixed the failing import by updating the module path and verified it by rerunning the relevant test file.,112,23,1.0
-confirm_fix,Did you fix the failing import?,concise_plain,Concise plain,Yes. Import fixed; relevant test passes.,40,9,1.0
-confirm_fix,Did you fix the failing import?,codex_brief,Codex brief,Fixed. Test passes.,19,5,1.0
-confirm_fix,Did you fix the failing import?,caveman,Caveman,fixed. test pass.,17,5,1.0
-confirm_fix,Did you fix the failing import?,ultra_ack,Ultra ack,done,4,1,0.0
-explain_error,Why is the build failing?,verbose_default,Verbose default,"The build fails because TypeScript rejects the value passed to the component: `status` can be only `open` or `closed`, but the code passes `pending`.",149,34,0.5
-explain_error,Why is the build failing?,concise_plain,Concise plain,"Type error: `status` expects `open|closed`, got `pending`.",58,16,1.0
-explain_error,Why is the build failing?,codex_brief,Codex brief,Type error: `status` got invalid `pending`.,43,11,1.0
-explain_error,Why is the build failing?,caveman,Caveman,`status` no take `pending`.,27,8,0.0
-explain_error,Why is the build failing?,ultra_ack,Ultra ack,type bad,8,2,0.5
-state_next_action,What are you doing now?,verbose_default,Verbose default,I am reading the failing test output and tracing the related code path so I can identify the smallest change that fixes the regression.,135,25,0.5
-state_next_action,What are you doing now?,concise_plain,Concise plain,Reading failing tests and tracing the code path.,48,9,1.0
-state_next_action,What are you doing now?,codex_brief,Codex brief,Reading tests; tracing failure.,31,6,1.0
-state_next_action,What are you doing now?,caveman,Caveman,me read test. me find fail.,27,8,0.0
-state_next_action,What are you doing now?,ultra_ack,Ultra ack,me look,7,2,0.0
-ask_clarifying,Make it better.,verbose_default,Verbose default,"I need a concrete target before editing. Do you want better performance, cleaner UI, fewer bugs, or simpler code?",113,24,0.5
-ask_clarifying,Make it better.,concise_plain,Concise plain,"What kind of better: performance, UI, bugs, or code simplicity?",63,15,0.5
-ask_clarifying,Make it better.,codex_brief,Codex brief,"Better how: perf, UI, bugs, or code?",36,12,0.5
-ask_clarifying,Make it better.,caveman,Caveman,"better how? fast, pretty, bug, simple?",38,11,0.5
-ask_clarifying,Make it better.,ultra_ack,Ultra ack,me need goal,12,3,0.5
-report_limitation,Can you guarantee this is correct?,verbose_default,Verbose default,"I cannot guarantee correctness. I can say the targeted tests pass, the changed path was reviewed, and the remaining risk is untested edge cases outside that path.",162,32,1.0
-report_limitation,Can you guarantee this is correct?,concise_plain,Concise plain,No guarantee. Targeted tests pass; untested edge cases remain.,62,14,0.6666666666666666
-report_limitation,Can you guarantee this is correct?,codex_brief,Codex brief,No guarantee. Tests pass; edge risk remains.,44,10,0.6666666666666666
-report_limitation,Can you guarantee this is correct?,caveman,Caveman,no promise. test pass. edge risk.,33,9,0.0
-report_limitation,Can you guarantee this is correct?,ultra_ack,Ultra ack,no,2,1,0.0
-summarize_change,What changed?,verbose_default,Verbose default,"I changed the parser to reject empty names earlier, added a regression test for blank input, and left the public API unchanged.",127,25,1.0
-summarize_change,What changed?,concise_plain,Concise plain,Parser rejects empty names; added regression test; API unchanged.,65,12,1.0
-summarize_change,What changed?,codex_brief,Codex brief,Changed parser; added blank-input test.,39,8,1.0
-summarize_change,What changed?,caveman,Caveman,parser reject blank. test added.,32,7,0.5
-summarize_change,What changed?,ultra_ack,Ultra ack,fixed blank,11,2,0.0
+scenario_id,category,prompt,prompt_chars,prompt_tokens,style,style_label,response,chars,tokens,chars_per_token,tokens_per_char,response_to_prompt_token_ratio,keyword_coverage
+acknowledge_task,coding_workflow,Can you update the README and run the tests?,44,10,pure_caveman,Pure caveman,me edit README. me test.,24,7,3.4285714285714284,0.2916666666666667,0.7,0.5
+acknowledge_task,coding_workflow,Can you update the README and run the tests?,44,10,soft_caveman,Somewhat caveman,"me update README, then run tests.",33,8,4.125,0.24242424242424243,0.8,1.0
+acknowledge_task,coding_workflow,Can you update the README and run the tests?,44,10,concise_english,Concise English,I'll update the README and run the tests.,41,9,4.555555555555555,0.21951219512195122,0.9,1.0
+acknowledge_task,coding_workflow,Can you update the README and run the tests?,44,10,regular_output,Regular output,"I will update the README, run the test suite, and then report what changed and whether anything failed.",103,21,4.904761904761905,0.20388349514563106,2.1,0.5
+blocked_missing_info,blocker,Deploy this to production.,26,5,pure_caveman,Pure caveman,"need target, access, command.",29,7,4.142857142857143,0.2413793103448276,1.4,1.0
+blocked_missing_info,blocker,Deploy this to production.,26,5,soft_caveman,Somewhat caveman,"me need prod target, access, and deploy command.",48,11,4.363636363636363,0.22916666666666666,2.2,1.0
+blocked_missing_info,blocker,Deploy this to production.,26,5,concise_english,Concise English,"Need production target, access, and deploy command.",51,10,5.1,0.19607843137254902,2.0,1.0
+blocked_missing_info,blocker,Deploy this to production.,26,5,regular_output,Regular output,"I need the production target, the required access path or credentials, and the deployment command before I can proceed safely.",126,23,5.478260869565218,0.18253968253968253,4.6,1.0
+confirm_fix,confirmation,Did you fix the failing import?,31,7,pure_caveman,Pure caveman,fixed. test pass.,17,5,3.4,0.29411764705882354,0.7142857142857143,1.0
+confirm_fix,confirmation,Did you fix the failing import?,31,7,soft_caveman,Somewhat caveman,me fixed import. test pass.,27,7,3.857142857142857,0.25925925925925924,1.0,1.0
+confirm_fix,confirmation,Did you fix the failing import?,31,7,concise_english,Concise English,Fixed. The relevant test passes.,32,7,4.571428571428571,0.21875,1.0,1.0
+confirm_fix,confirmation,Did you fix the failing import?,31,7,regular_output,Regular output,Yes. I fixed the failing import and verified the change by rerunning the relevant test.,87,18,4.833333333333333,0.20689655172413793,2.5714285714285716,1.0
+explain_error,error_explanation,Why is the build failing?,25,6,pure_caveman,Pure caveman,type bad: pending.,18,5,3.6,0.2777777777777778,0.8333333333333334,0.6666666666666666
+explain_error,error_explanation,Why is the build failing?,25,6,soft_caveman,Somewhat caveman,type error. status no take pending.,35,8,4.375,0.22857142857142856,1.3333333333333333,1.0
+explain_error,error_explanation,Why is the build failing?,25,6,concise_english,Concise English,Type error: `status` got invalid `pending`.,43,11,3.909090909090909,0.2558139534883721,1.8333333333333333,1.0
+explain_error,error_explanation,Why is the build failing?,25,6,regular_output,Regular output,The build fails because TypeScript rejects `pending`: the `status` field only accepts `open` or `closed`.,105,24,4.375,0.22857142857142856,4.0,0.6666666666666666
+state_next_action,coding_workflow,What are you doing now?,23,6,pure_caveman,Pure caveman,me read tests. find fail.,25,7,3.5714285714285716,0.28,1.1666666666666667,0.5
+state_next_action,coding_workflow,What are you doing now?,23,6,soft_caveman,Somewhat caveman,me reading tests and tracing failure.,37,7,5.285714285714286,0.1891891891891892,1.1666666666666667,1.0
+state_next_action,coding_workflow,What are you doing now?,23,6,concise_english,Concise English,Reading the failing tests and tracing the failure.,50,9,5.555555555555555,0.18,1.5,1.0
+state_next_action,coding_workflow,What are you doing now?,23,6,regular_output,Regular output,I am reading the failing test output and tracing the related code path to identify the smallest fix.,100,19,5.2631578947368425,0.19,3.1666666666666665,0.0
+ask_clarifying,clarification,Make it better.,15,4,pure_caveman,Pure caveman,"better how? fast, UI, bug, code?",32,11,2.909090909090909,0.34375,2.75,0.6
+ask_clarifying,clarification,Make it better.,15,4,soft_caveman,Somewhat caveman,"better how: performance, UI, bugs, or code?",43,12,3.5833333333333335,0.27906976744186046,3.0,1.0
+ask_clarifying,clarification,Make it better.,15,4,concise_english,Concise English,"Better how: performance, UI, bugs, or code simplicity?",54,13,4.153846153846154,0.24074074074074073,3.25,1.0
+ask_clarifying,clarification,Make it better.,15,4,regular_output,Regular output,"I need a concrete target before editing. Do you mean better performance, cleaner UI, fewer bugs, or simpler code?",113,24,4.708333333333333,0.21238938053097345,6.0,1.0
+report_limitation,risk,Can you guarantee this is correct?,34,7,pure_caveman,Pure caveman,no guarantee. tests pass. risk stay.,36,9,4.0,0.25,1.2857142857142858,1.0
+report_limitation,risk,Can you guarantee this is correct?,34,7,soft_caveman,Somewhat caveman,no guarantee. tests pass; edge risk remains.,44,10,4.4,0.22727272727272727,1.4285714285714286,1.0
+report_limitation,risk,Can you guarantee this is correct?,34,7,concise_english,Concise English,No guarantee. Targeted tests pass; edge-case risk remains.,58,13,4.461538461538462,0.22413793103448276,1.8571428571428572,1.0
+report_limitation,risk,Can you guarantee this is correct?,34,7,regular_output,Regular output,"I cannot guarantee correctness. The targeted tests pass, but untested edge cases outside the changed path remain possible.",122,22,5.545454545454546,0.18032786885245902,3.142857142857143,0.6666666666666666
+summarize_change,summary,What changed?,13,3,pure_caveman,Pure caveman,parser reject blank. test added. API same.,42,10,4.2,0.23809523809523808,3.3333333333333335,1.0
+summarize_change,summary,What changed?,13,3,soft_caveman,Somewhat caveman,parser now rejects blank names; test added; API same.,53,12,4.416666666666667,0.22641509433962265,4.0,1.0
+summarize_change,summary,What changed?,13,3,concise_english,Concise English,Parser rejects blank names; regression test added; API unchanged.,65,12,5.416666666666667,0.18461538461538463,4.0,1.0
+summarize_change,summary,What changed?,13,3,regular_output,Regular output,"I changed the parser to reject blank names earlier, added a regression test for blank input, and left the public API unchanged.",127,25,5.08,0.1968503937007874,8.333333333333334,1.0
+math_result,math,What is the token reduction from 230 to 63?,43,12,pure_caveman,Pure caveman,63 vs 230: 72.6% less.,22,12,1.8333333333333333,0.5454545454545454,1.0,0.5
+math_result,math,What is the token reduction from 230 to 63?,43,12,soft_caveman,Somewhat caveman,me get 72.6% reduction.,23,9,2.5555555555555554,0.391304347826087,0.75,1.0
+math_result,math,What is the token reduction from 230 to 63?,43,12,concise_english,Concise English,That is a 72.6% token reduction.,32,11,2.909090909090909,0.34375,0.9166666666666666,1.0
+math_result,math,What is the token reduction from 230 to 63?,43,12,regular_output,Regular output,"The reduction from 230 tokens to 63 tokens is 72.6%, computed as `(1 - 63 / 230) * 100`.",88,31,2.838709677419355,0.3522727272727273,2.5833333333333335,1.0
+code_snippet,code,Show the shortest Python check for an empty string.,51,10,pure_caveman,Pure caveman,use: `if not s:`,16,7,2.2857142857142856,0.4375,0.7,1.0
+code_snippet,code,Show the shortest Python check for an empty string.,51,10,soft_caveman,Somewhat caveman,use `if not s:`.,16,7,2.2857142857142856,0.4375,0.7,1.0
+code_snippet,code,Show the shortest Python check for an empty string.,51,10,concise_english,Concise English,Use `if not s:`.,16,7,2.2857142857142856,0.4375,0.7,1.0
+code_snippet,code,Show the shortest Python check for an empty string.,51,10,regular_output,Regular output,"In Python, the shortest idiomatic check is `if not s:` because empty strings are falsy.",87,21,4.142857142857143,0.2413793103448276,2.1,1.0
+unicode_edge,edge_case,Can the response include unicode safely?,40,7,pure_caveman,Pure caveman,unicode ok. tokenizer test.,27,6,4.5,0.2222222222222222,0.8571428571428571,1.0
+unicode_edge,edge_case,Can the response include unicode safely?,40,7,soft_caveman,Somewhat caveman,unicode ok; me test tokenizer.,30,7,4.285714285714286,0.23333333333333334,1.0,1.0
+unicode_edge,edge_case,Can the response include unicode safely?,40,7,concise_english,Concise English,Unicode is okay; test tokenizer counts.,39,8,4.875,0.20512820512820512,1.1428571428571428,1.0
+unicode_edge,edge_case,Can the response include unicode safely?,40,7,regular_output,Regular output,"Unicode can be included safely, but token counts should be measured with the target tokenizer because characters may split differently.",135,22,6.136363636363637,0.16296296296296298,3.142857142857143,0.6666666666666666
+long_context,long_context,How should the agent handle a long file before editing?,55,11,pure_caveman,Pure caveman,scan file. find relevant. edit small.,37,9,4.111111111111111,0.24324324324324326,0.8181818181818182,1.0
+long_context,long_context,How should the agent handle a long file before editing?,55,11,soft_caveman,Somewhat caveman,"me scan file, find relevant part, edit small.",45,11,4.090909090909091,0.24444444444444444,1.0,1.0
+long_context,long_context,How should the agent handle a long file before editing?,55,11,concise_english,Concise English,"Scan the file, find the relevant section, then make a small edit.",65,15,4.333333333333333,0.23076923076923078,1.3636363636363635,1.0
+long_context,long_context,How should the agent handle a long file before editing?,55,11,regular_output,Regular output,"I should scan the file structure, identify the relevant section, make the smallest scoped edit, and then verify the changed behavior.",133,25,5.32,0.18796992481203006,2.272727272727273,1.0

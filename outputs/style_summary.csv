@@ -1,6 +1,5 @@
-style,style_label,mean_tokens,median_tokens,total_tokens,mean_savings_pct,mean_keyword_coverage
-ultra_ack,Ultra ack,1.875,2.0,15,93.2640919262962,0.125
-caveman,Caveman,7.875,8.0,63,71.99280811632954,0.35416666666666663
-codex_brief,Codex brief,8.375,8.0,67,70.48954942648996,0.8541666666666666
-concise_plain,Concise plain,12.0,11.5,96,57.613096276059835,0.8541666666666666
-verbose_default,Verbose default,28.75,28.5,230,0.0,0.75
+style,style_label,mean_tokens,median_tokens,total_tokens,mean_savings_pct,mean_keyword_coverage,mean_chars_per_token,mean_response_to_prompt_token_ratio
+pure_caveman,Pure caveman,7.916666666666667,7.0,95,65.7267087846552,0.8138888888888888,3.4985088985088986,1.296554834054834
+soft_caveman,Somewhat caveman,9.083333333333334,8.5,109,60.28133573269028,1.0,3.968698893698894,1.5315476190476192
+concise_english,Concise English,10.416666666666666,10.5,125,54.59462804801257,1.0,4.3439017001517,1.7053030303030303
+regular_output,Regular output,22.916666666666668,22.5,275,0.0,0.7916666666666666,4.885519361485443,3.667766955266955
