@@ -4,6 +4,9 @@ import csv
 import math
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import tiktoken
@@ -123,6 +126,22 @@ STYLE_LABELS = {
 }
 
 
+def markdown_table(frame: pd.DataFrame) -> str:
+    columns = list(frame.columns)
+    rows = [[str(value) for value in row] for row in frame.itertuples(index=False, name=None)]
+    widths = [
+        max(len(str(column)), *(len(row[i]) for row in rows)) if rows else len(str(column))
+        for i, column in enumerate(columns)
+    ]
+
+    def render_row(values: list[str]) -> str:
+        return "| " + " | ".join(value.ljust(widths[i]) for i, value in enumerate(values)) + " |"
+
+    header = render_row([str(column) for column in columns])
+    divider = "| " + " | ".join("-" * width for width in widths) + " |"
+    return "\n".join([header, divider, *(render_row(row) for row in rows)])
+
+
 def token_count(encoding, text: str) -> int:
     return len(encoding.encode(text))
 
@@ -175,27 +194,6 @@ def main() -> None:
         .sort_values("mean_tokens")
     )
     summary.to_csv(OUT / "style_summary.csv", index=False)
-
-    pricing = pd.read_csv(ROOT / "data" / "pricing_assumptions.csv")
-    total_by_style = joined.groupby(["style", "style_label"], as_index=False)["tokens"].sum()
-    cost_rows = []
-    scale = 1_000_000 / len(SCENARIOS)
-    for _, price in pricing.iterrows():
-        for _, style_row in total_by_style.iterrows():
-            output_tokens_per_million_turns = style_row["tokens"] * scale
-            output_cost = output_tokens_per_million_turns / 1_000_000 * price["output_usd_per_mtok"]
-            cost_rows.append(
-                {
-                    "provider": price["provider"],
-                    "model": price["model"],
-                    "style": style_row["style"],
-                    "style_label": style_row["style_label"],
-                    "estimated_output_tokens_per_1m_turns": round(output_tokens_per_million_turns),
-                    "estimated_output_cost_per_1m_turns_usd": round(output_cost, 2),
-                }
-            )
-    costs = pd.DataFrame(cost_rows)
-    costs.to_csv(OUT / "cost_estimates.csv", index=False)
 
     style_order = ["verbose_default", "concise_plain", "codex_brief", "caveman", "ultra_ack"]
     colors = {
@@ -261,39 +259,36 @@ def main() -> None:
     fig.savefig(FIG / "tokens_vs_coverage.png", dpi=180)
     plt.close(fig)
 
-    selected_models = ["gpt-5-mini", "Claude Haiku 4.5", "Claude Sonnet 4.6"]
-    cost_plot = costs[costs["model"].isin(selected_models)]
     fig, ax = plt.subplots(figsize=(9, 5))
-    width = 0.24
-    x = range(len(style_order))
-    for idx, model in enumerate(selected_models):
-        subset = cost_plot[cost_plot["model"] == model].set_index("style").loc[style_order]
+    scenario_order = [scenario["id"] for scenario in SCENARIOS]
+    width = 0.15
+    x = range(len(scenario_order))
+    for idx, style in enumerate(style_order):
+        subset = joined[joined["style"] == style].set_index("scenario_id").loc[scenario_order]
         ax.bar(
-            [n + (idx - 1) * width for n in x],
-            subset["estimated_output_cost_per_1m_turns_usd"],
+            [n + (idx - 2) * width for n in x],
+            subset["tokens"],
             width=width,
-            label=model,
+            label=STYLE_LABELS[style],
+            color=colors[style],
         )
     ax.set_xticks(list(x))
-    ax.set_xticklabels([STYLE_LABELS[s] for s in style_order], rotation=20)
-    ax.set_ylabel("Estimated output cost per 1M turns (USD)")
-    ax.set_title("Output-token savings scale directly into provider costs")
-    ax.legend(frameon=False, fontsize=8)
+    ax.set_xticklabels(scenario_order, rotation=30, ha="right")
+    ax.set_ylabel("Output tokens")
+    ax.set_title("Token usage by task and response style")
+    ax.legend(frameon=False, fontsize=8, ncol=2)
     fig.tight_layout()
-    fig.savefig(FIG / "cost_by_model_and_style.png", dpi=180)
+    fig.savefig(FIG / "tokens_by_scenario.png", dpi=180)
     plt.close(fig)
 
     with (OUT / "summary.md").open("w", encoding="utf-8") as f:
         f.write("# Analysis Summary\n\n")
         f.write("## Style summary\n\n")
-        f.write(summary.to_markdown(index=False))
-        f.write("\n\n## Cost estimates\n\n")
-        f.write(costs.to_markdown(index=False))
+        f.write(markdown_table(summary))
         f.write("\n")
 
     print(f"Wrote {OUT / 'token_measurements.csv'}")
     print(f"Wrote {OUT / 'style_summary.csv'}")
-    print(f"Wrote {OUT / 'cost_estimates.csv'}")
     print(f"Wrote figures to {FIG}")
 
 

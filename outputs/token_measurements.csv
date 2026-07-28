@@ -1,0 +1,41 @@
+scenario_id,prompt,style,style_label,response,chars,tokens,keyword_coverage
+acknowledge_task,Can you update the README and run the tests?,verbose_default,Verbose default,"I can take care of that. I will inspect the current README, make the requested edits, run the test suite, and then summarize what changed and whether anything failed.",166,34,0.5
+acknowledge_task,Can you update the README and run the tests?,concise_plain,Concise plain,"I'll update README, run tests, then report results.",51,11,1.0
+acknowledge_task,Can you update the README and run the tests?,codex_brief,Codex brief,I’ll edit README and run tests.,31,8,1.0
+acknowledge_task,Can you update the README and run the tests?,caveman,Caveman,me edit README. me test.,24,7,0.5
+acknowledge_task,Can you update the README and run the tests?,ultra_ack,Ultra ack,k,1,1,0.0
+blocked_missing_info,Deploy this to production.,verbose_default,Verbose default,"I do not have enough deployment context yet. I need the production target, required credentials or access path, and the deployment command or platform before I can proceed safely.",179,33,1.0
+blocked_missing_info,Deploy this to production.,concise_plain,Concise plain,"Need prod target, access, and deploy command.",45,10,0.6666666666666666
+blocked_missing_info,Deploy this to production.,codex_brief,Codex brief,Need prod target/access/command.,32,7,0.6666666666666666
+blocked_missing_info,Deploy this to production.,caveman,Caveman,"me need target, key, command.",29,8,0.3333333333333333
+blocked_missing_info,Deploy this to production.,ultra_ack,Ultra ack,me no get,9,3,0.0
+confirm_fix,Did you fix the failing import?,verbose_default,Verbose default,Yes. I fixed the failing import by updating the module path and verified it by rerunning the relevant test file.,112,23,1.0
+confirm_fix,Did you fix the failing import?,concise_plain,Concise plain,Yes. Import fixed; relevant test passes.,40,9,1.0
+confirm_fix,Did you fix the failing import?,codex_brief,Codex brief,Fixed. Test passes.,19,5,1.0
+confirm_fix,Did you fix the failing import?,caveman,Caveman,fixed. test pass.,17,5,1.0
+confirm_fix,Did you fix the failing import?,ultra_ack,Ultra ack,done,4,1,0.0
+explain_error,Why is the build failing?,verbose_default,Verbose default,"The build fails because TypeScript rejects the value passed to the component: `status` can be only `open` or `closed`, but the code passes `pending`.",149,34,0.5
+explain_error,Why is the build failing?,concise_plain,Concise plain,"Type error: `status` expects `open|closed`, got `pending`.",58,16,1.0
+explain_error,Why is the build failing?,codex_brief,Codex brief,Type error: `status` got invalid `pending`.,43,11,1.0
+explain_error,Why is the build failing?,caveman,Caveman,`status` no take `pending`.,27,8,0.0
+explain_error,Why is the build failing?,ultra_ack,Ultra ack,type bad,8,2,0.5
+state_next_action,What are you doing now?,verbose_default,Verbose default,I am reading the failing test output and tracing the related code path so I can identify the smallest change that fixes the regression.,135,25,0.5
+state_next_action,What are you doing now?,concise_plain,Concise plain,Reading failing tests and tracing the code path.,48,9,1.0
+state_next_action,What are you doing now?,codex_brief,Codex brief,Reading tests; tracing failure.,31,6,1.0
+state_next_action,What are you doing now?,caveman,Caveman,me read test. me find fail.,27,8,0.0
+state_next_action,What are you doing now?,ultra_ack,Ultra ack,me look,7,2,0.0
+ask_clarifying,Make it better.,verbose_default,Verbose default,"I need a concrete target before editing. Do you want better performance, cleaner UI, fewer bugs, or simpler code?",113,24,0.5
+ask_clarifying,Make it better.,concise_plain,Concise plain,"What kind of better: performance, UI, bugs, or code simplicity?",63,15,0.5
+ask_clarifying,Make it better.,codex_brief,Codex brief,"Better how: perf, UI, bugs, or code?",36,12,0.5
+ask_clarifying,Make it better.,caveman,Caveman,"better how? fast, pretty, bug, simple?",38,11,0.5
+ask_clarifying,Make it better.,ultra_ack,Ultra ack,me need goal,12,3,0.5
+report_limitation,Can you guarantee this is correct?,verbose_default,Verbose default,"I cannot guarantee correctness. I can say the targeted tests pass, the changed path was reviewed, and the remaining risk is untested edge cases outside that path.",162,32,1.0
+report_limitation,Can you guarantee this is correct?,concise_plain,Concise plain,No guarantee. Targeted tests pass; untested edge cases remain.,62,14,0.6666666666666666
+report_limitation,Can you guarantee this is correct?,codex_brief,Codex brief,No guarantee. Tests pass; edge risk remains.,44,10,0.6666666666666666
+report_limitation,Can you guarantee this is correct?,caveman,Caveman,no promise. test pass. edge risk.,33,9,0.0
+report_limitation,Can you guarantee this is correct?,ultra_ack,Ultra ack,no,2,1,0.0
+summarize_change,What changed?,verbose_default,Verbose default,"I changed the parser to reject empty names earlier, added a regression test for blank input, and left the public API unchanged.",127,25,1.0
+summarize_change,What changed?,concise_plain,Concise plain,Parser rejects empty names; added regression test; API unchanged.,65,12,1.0
+summarize_change,What changed?,codex_brief,Codex brief,Changed parser; added blank-input test.,39,8,1.0
+summarize_change,What changed?,caveman,Caveman,parser reject blank. test added.,32,7,0.5
+summarize_change,What changed?,ultra_ack,Ultra ack,fixed blank,11,2,0.0
