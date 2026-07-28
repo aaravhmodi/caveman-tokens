@@ -24,3 +24,7 @@ Key generated files:
 - `outputs/throughput_measurements.csv`
 - `outputs/performance_summary.csv`
 - `outputs/figures/01_mean_tokens_by_style.png` through `outputs/figures/26_throughput_memory_tradeoff.png`
+- `outputs/tables/01_style_summary_table.png`
+- `outputs/tables/02_category_summary_table.png`
+- `outputs/tables/03_performance_summary_table.png`
+- `outputs/tables/04_latency_summary_table.png`

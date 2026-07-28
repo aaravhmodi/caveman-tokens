@@ -17,6 +17,7 @@ import tiktoken
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
 FIG = OUT / "figures"
+TABLE_IMG = OUT / "tables"
 
 
 SCENARIOS = [
@@ -26,6 +27,7 @@ SCENARIOS = [
         "prompt": "Can you update the README and run the tests?",
         "success_keywords": ["readme", "tests"],
         "responses": {
+            "super_caveman": "do README. test.",
             "pure_caveman": "me edit README. me test.",
             "soft_caveman": "me update README, then run tests.",
             "concise_english": "I'll update the README and run the tests.",
@@ -38,6 +40,7 @@ SCENARIOS = [
         "prompt": "Deploy this to production.",
         "success_keywords": ["target", "access", "command"],
         "responses": {
+            "super_caveman": "need target/access/cmd.",
             "pure_caveman": "need target, access, command.",
             "soft_caveman": "me need prod target, access, and deploy command.",
             "concise_english": "Need production target, access, and deploy command.",
@@ -50,6 +53,7 @@ SCENARIOS = [
         "prompt": "Did you fix the failing import?",
         "success_keywords": ["fixed", "test"],
         "responses": {
+            "super_caveman": "fixed. pass.",
             "pure_caveman": "fixed. test pass.",
             "soft_caveman": "me fixed import. test pass.",
             "concise_english": "Fixed. The relevant test passes.",
@@ -62,6 +66,7 @@ SCENARIOS = [
         "prompt": "Why is the build failing?",
         "success_keywords": ["type", "error", "pending"],
         "responses": {
+            "super_caveman": "type bad.",
             "pure_caveman": "type bad: pending.",
             "soft_caveman": "type error. status no take pending.",
             "concise_english": "Type error: `status` got invalid `pending`.",
@@ -74,6 +79,7 @@ SCENARIOS = [
         "prompt": "What are you doing now?",
         "success_keywords": ["tests", "failure"],
         "responses": {
+            "super_caveman": "read tests.",
             "pure_caveman": "me read tests. find fail.",
             "soft_caveman": "me reading tests and tracing failure.",
             "concise_english": "Reading the failing tests and tracing the failure.",
@@ -86,6 +92,7 @@ SCENARIOS = [
         "prompt": "Make it better.",
         "success_keywords": ["better", "performance", "ui", "bugs", "code"],
         "responses": {
+            "super_caveman": "better how?",
             "pure_caveman": "better how? fast, UI, bug, code?",
             "soft_caveman": "better how: performance, UI, bugs, or code?",
             "concise_english": "Better how: performance, UI, bugs, or code simplicity?",
@@ -98,6 +105,7 @@ SCENARIOS = [
         "prompt": "Can you guarantee this is correct?",
         "success_keywords": ["guarantee", "tests", "risk"],
         "responses": {
+            "super_caveman": "no. tests pass. risk.",
             "pure_caveman": "no guarantee. tests pass. risk stay.",
             "soft_caveman": "no guarantee. tests pass; edge risk remains.",
             "concise_english": "No guarantee. Targeted tests pass; edge-case risk remains.",
@@ -110,6 +118,7 @@ SCENARIOS = [
         "prompt": "What changed?",
         "success_keywords": ["parser", "test", "api"],
         "responses": {
+            "super_caveman": "blank reject. test. API same.",
             "pure_caveman": "parser reject blank. test added. API same.",
             "soft_caveman": "parser now rejects blank names; test added; API same.",
             "concise_english": "Parser rejects blank names; regression test added; API unchanged.",
@@ -122,6 +131,7 @@ SCENARIOS = [
         "prompt": "What is the token reduction from 230 to 63?",
         "success_keywords": ["72", "reduction"],
         "responses": {
+            "super_caveman": "72.6% less.",
             "pure_caveman": "63 vs 230: 72.6% less.",
             "soft_caveman": "me get 72.6% reduction.",
             "concise_english": "That is a 72.6% token reduction.",
@@ -134,6 +144,7 @@ SCENARIOS = [
         "prompt": "Show the shortest Python check for an empty string.",
         "success_keywords": ["if", "not", "s"],
         "responses": {
+            "super_caveman": "`if not s:`",
             "pure_caveman": "use: `if not s:`",
             "soft_caveman": "use `if not s:`.",
             "concise_english": "Use `if not s:`.",
@@ -146,6 +157,7 @@ SCENARIOS = [
         "prompt": "Can the response include unicode safely?",
         "success_keywords": ["unicode", "tokenizer", "test"],
         "responses": {
+            "super_caveman": "unicode ok. test.",
             "pure_caveman": "unicode ok. tokenizer test.",
             "soft_caveman": "unicode ok; me test tokenizer.",
             "concise_english": "Unicode is okay; test tokenizer counts.",
@@ -158,6 +170,7 @@ SCENARIOS = [
         "prompt": "How should the agent handle a long file before editing?",
         "success_keywords": ["scan", "relevant", "edit"],
         "responses": {
+            "super_caveman": "scan. find. edit.",
             "pure_caveman": "scan file. find relevant. edit small.",
             "soft_caveman": "me scan file, find relevant part, edit small.",
             "concise_english": "Scan the file, find the relevant section, then make a small edit.",
@@ -168,16 +181,18 @@ SCENARIOS = [
 
 
 STYLE_LABELS = {
+    "super_caveman": "Super caveman",
     "pure_caveman": "Pure caveman",
     "soft_caveman": "Somewhat caveman",
     "concise_english": "Concise English",
     "regular_output": "Regular output",
 }
 
-STYLE_ORDER = ["pure_caveman", "soft_caveman", "concise_english", "regular_output"]
+STYLE_ORDER = ["super_caveman", "pure_caveman", "soft_caveman", "concise_english", "regular_output"]
 BASELINE_STYLE = "regular_output"
 
 COLORS = {
+    "super_caveman": "#6B2F1A",
     "pure_caveman": "#B84A2A",
     "soft_caveman": "#D58B2A",
     "concise_english": "#2F80ED",
@@ -223,6 +238,44 @@ def savefig(name: str) -> None:
 def bar_labels(ax, values, fmt="{:.1f}", pad=0.5) -> None:
     for i, value in enumerate(values):
         ax.text(i, value + pad, fmt.format(value), ha="center", fontsize=8)
+
+
+def save_table_image(frame: pd.DataFrame, filename: str, title: str) -> None:
+    display = frame.copy()
+    display.columns = [column.replace("_", " ").title() for column in display.columns]
+    rows = len(display)
+    cols = len(display.columns)
+    fig_width = max(8, min(20, cols * 1.7))
+    fig_height = max(2.4, min(18, rows * 0.38 + 1.4))
+
+    fig, ax = plt.subplots(figsize=(fig_width, fig_height))
+    ax.axis("off")
+    ax.set_title(title, fontsize=16, fontweight="bold", pad=14)
+
+    table = ax.table(
+        cellText=display.values,
+        colLabels=display.columns,
+        cellLoc="center",
+        colLoc="center",
+        loc="center",
+    )
+    table.auto_set_font_size(False)
+    table.set_fontsize(8)
+    table.scale(1, 1.35)
+
+    for (row, _), cell in table.get_celld().items():
+        cell.set_edgecolor("#D0D5DD")
+        if row == 0:
+            cell.set_facecolor("#344054")
+            cell.set_text_props(color="white", weight="bold")
+        elif row % 2 == 0:
+            cell.set_facecolor("#F8FAFC")
+        else:
+            cell.set_facecolor("white")
+
+    fig.tight_layout()
+    fig.savefig(TABLE_IMG / filename, dpi=220, bbox_inches="tight")
+    plt.close(fig)
 
 
 def build_measurements(encoding) -> pd.DataFrame:
@@ -405,11 +458,12 @@ def make_plots(
 
     scenario_order = [scenario["id"] for scenario in SCENARIOS]
     fig, ax = plt.subplots(figsize=(12, 5.8))
-    width = 0.19
+    width = 0.16
+    offset_center = (len(STYLE_ORDER) - 1) / 2
     x = range(len(scenario_order))
     for idx, style in enumerate(STYLE_ORDER):
         subset = joined[joined["style"] == style].set_index("scenario_id").loc[scenario_order]
-        ax.bar([n + (idx - 1.5) * width for n in x], subset["tokens"], width=width, label=STYLE_LABELS[style], color=COLORS[style])
+        ax.bar([n + (idx - offset_center) * width for n in x], subset["tokens"], width=width, label=STYLE_LABELS[style], color=COLORS[style])
     ax.set_xticks(list(x))
     ax.set_xticklabels(scenario_order, rotation=35, ha="right")
     ax.set_ylabel("Output tokens")
@@ -438,11 +492,12 @@ def make_plots(
     )
     categories = sorted(joined["category"].unique())
     fig, ax = plt.subplots(figsize=(11, 5.4))
-    width = 0.19
+    width = 0.16
+    offset_center = (len(STYLE_ORDER) - 1) / 2
     x = range(len(categories))
     for idx, style in enumerate(STYLE_ORDER):
         subset = category_summary[category_summary["style"] == style].set_index("category").reindex(categories)
-        ax.bar([n + (idx - 1.5) * width for n in x], subset["mean_tokens"], width=width, label=STYLE_LABELS[style], color=COLORS[style])
+        ax.bar([n + (idx - offset_center) * width for n in x], subset["mean_tokens"], width=width, label=STYLE_LABELS[style], color=COLORS[style])
     ax.set_xticks(list(x))
     ax.set_xticklabels(categories, rotation=25, ha="right")
     ax.set_ylabel("Mean output tokens")
@@ -655,7 +710,10 @@ def make_plots(
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     FIG.mkdir(parents=True, exist_ok=True)
+    TABLE_IMG.mkdir(parents=True, exist_ok=True)
     for path in FIG.glob("*.png"):
+        path.unlink()
+    for path in TABLE_IMG.glob("*.png"):
         path.unlink()
 
     encoding = tiktoken.get_encoding("o200k_base")
@@ -717,6 +775,41 @@ def main() -> None:
 
     make_plots(joined, summary, latency, throughput)
 
+    save_table_image(
+        summary.round(3),
+        "01_style_summary_table.png",
+        "Style Summary",
+    )
+    save_table_image(
+        category_summary.round(3),
+        "02_category_summary_table.png",
+        "Category Summary",
+    )
+    save_table_image(
+        perf_summary.assign(peak_memory_kib=perf_summary["peak_memory_bytes"] / 1024)
+        .drop(columns=["peak_memory_bytes"])
+        .round(3),
+        "03_performance_summary_table.png",
+        "Tokenizer Performance Summary",
+    )
+    latency_summary = (
+        latency.groupby(["style", "style_label"], as_index=False)
+        .agg(
+            latency_mean_ms=("latency_mean_ms", "mean"),
+            latency_p50_ms=("latency_p50_ms", "mean"),
+            latency_p95_ms=("latency_p95_ms", "mean"),
+            latency_p99_ms=("latency_p99_ms", "mean"),
+        )
+        .set_index("style")
+        .loc[STYLE_ORDER]
+        .reset_index()
+    )
+    save_table_image(
+        latency_summary.round(5),
+        "04_latency_summary_table.png",
+        "Tokenizer Latency Summary",
+    )
+
     with (OUT / "summary.md").open("w", encoding="utf-8") as f:
         f.write("# Analysis Summary\n\n")
         f.write("## Style summary\n\n")
@@ -728,6 +821,9 @@ def main() -> None:
         f.write("\n\n## Figures\n\n")
         for path in sorted(FIG.glob("*.png")):
             f.write(f"- `{path.name}`\n")
+        f.write("\n## Table images\n\n")
+        for path in sorted(TABLE_IMG.glob("*.png")):
+            f.write(f"- `{path.name}`\n")
 
     print(f"Wrote {OUT / 'token_measurements.csv'}")
     print(f"Wrote {OUT / 'token_measurements_with_baseline.csv'}")
@@ -737,6 +833,7 @@ def main() -> None:
     print(f"Wrote {OUT / 'throughput_measurements.csv'}")
     print(f"Wrote {OUT / 'performance_summary.csv'}")
     print(f"Wrote figures to {FIG}")
+    print(f"Wrote table images to {TABLE_IMG}")
 
 
 if __name__ == "__main__":
